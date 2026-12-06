@@ -33,7 +33,7 @@ pip install -r requirements.txt
 pytest
 
 # 4. Start the channel
-uvicorn app.main:app --reload
+python -m uvicorn app.main:app --reload
 ```
 
 Open **http://localhost:8000**. The first episode is rendered in a few
@@ -43,7 +43,7 @@ seconds ("מיד מתחילים…"), then the broadcast starts. Episodes in the
 In VS Code you can also press **F5** and choose *"Retro Kids TV (uvicorn
 --reload)"*; the test explorer is preconfigured for pytest.
 
-> Tip: `uvicorn app.main:app --reload --timeout-graceful-shutdown 5` makes
+> Tip: `python -m uvicorn app.main:app --reload --timeout-graceful-shutdown 5` makes
 > Ctrl+C / reloads finish quickly even while a browser is connected.
 
 ### Try the "live" behavior
@@ -71,14 +71,15 @@ In VS Code you can also press **F5** and choose *"Retro Kids TV (uvicorn
 
 | File | Role |
 |---|---|
-| `app/main.py` | FastAPI app, routes, security headers, lifespan (startup/shutdown) |
+| `app/main.py` | FastAPI app, routes, security headers, lifespan (startup/shutdown); picks serverless mode on Vercel |
+| `app/serverless.py`, `app/timetable.py`, `app/telegram_stream.py`, `app/catalog.py` | Vercel mode: clock-based timetable, Telegram range streaming, the catalog file |
 | `app/channel.py` | The broadcast loop: advances the timeline, starts downloads and prefetches, skips failures, persists state |
 | `app/scheduler.py` | Pure scheduling logic: picks episodes, keeps a contiguous timeline, cooldowns for failed episodes |
 | `app/video_manager.py` | Temporary-file lifecycle: `QUEUED → DOWNLOADING → READY → PLAYING → FINISHED → DELETING → DELETED` (or `FAILED`) |
 | `app/media_response.py` | Range-aware streaming response that knows when the client is really done |
 | `app/cleanup.py` | Workspace safety marker, Windows-tolerant deletion, stale-file cleanup |
 | `app/providers/` | `base.py` interface, `demo_provider.py`, `http_provider.py`, `telegram_provider.py` + `telegram_parsing.py`, `ffmpeg_util.py` |
-| `scripts/` | `telegram_login.py` (one-time login), `telegram_probe.py` (test the bot connection) |
+| `scripts/` | `telegram_login.py` (one-time login), `telegram_probe.py` (test the bot connection), `build_catalog.py` (catalog for Vercel), `telegram_export_session.py` (login string for Vercel) |
 | `static/` | Hebrew RTL frontend (HTML, CSS, vanilla JS) |
 | `config/shows.json` | Demo catalog (show names, patterns, durations) |
 
@@ -239,38 +240,86 @@ python -m scripts.telegram_login          # once: phone + code
 python -m scripts.telegram_probe 33       # check catalog, episodes, pagination
 python -m scripts.telegram_probe 33 --download   # check one real download
 # 2. set RKTV_PROVIDER=telegram in .env, then:
-uvicorn app.main:app --reload
+python -m uvicorn app.main:app --reload
 ```
 
 ---
 
-## Cloud hosting (Railway, Render, Fly.io)
+## Hosting on Vercel
 
-Serverless platforms (Vercel, Netlify, Firebase Functions) can't run this
-app: the channel is a long-running process that downloads and streams long
-videos. Use a host that runs an always-on container. The repository includes a
-`Dockerfile` (works on any container host) and `railway.json`.
+Vercel runs short functions, not an always-on server, so on Vercel the app
+switches to **serverless mode** by itself (Vercel sets `VERCEL=1`):
 
-1. Export your Telegram login as a secret string (on your PC, once):
-   `python -m scripts.telegram_export_session`
-2. Push the code to your private GitHub repository.
-3. Create a project from the repository on the host, with **one** instance.
-4. Set these as secret environment variables on the host (never in the repo):
-   `RKTV_PROVIDER=telegram`, `RKTV_TELEGRAM_API_ID`, `RKTV_TELEGRAM_API_HASH`,
-   `RKTV_TELEGRAM_BOT`, `RKTV_TELEGRAM_SESSION_STRING`, plus
-   `RKTV_PREFETCH_LEAD_SECONDS=3600`, `RKTV_DOWNLOAD_TIMEOUT_SECONDS=7200`,
-   `RKTV_MAX_FILE_SIZE_MB=1500` and a `RKTV_MAX_WORKSPACE_MB` that fits the
-   host's disk.
-5. Give the service a public domain. The app listens on `$PORT`.
+* **Timetable from the clock.** The episode list is saved once in
+  `config/catalog.json`. Every request works out "what is on now" from that
+  file and the current time, so every viewer on every server instance sees
+  the same episode at the same moment, with nothing running in between.
+* **Video straight from Telegram.** `/api/media/<id>` fetches only the
+  requested part of the file (up to 8 MB per request, in 512 KB blocks) and
+  streams it to the browser. Nothing is stored on the server.
+* Same programming as locally: series in catalog-number order, one episode of
+  each, every episode of a series before any repeats.
 
-Important:
-* Don't run the same Telegram login in two places at once (e.g. your PC and
-  the cloud). Telegram can revoke a session used from two locations
-  simultaneously. Stop the local server first.
-* Each deploy restarts the server, which re-reads the full catalog from the
-  bot. Avoid deploying many times a day.
-* Viewers stream from the host, so outgoing bandwidth is the main cost
-  (roughly 1 GB per viewer per hour).
+### 1. Build the catalog (on your PC, whenever the bot adds episodes)
+
+Stop the local server first (Ctrl+C): two programs talking to the bot at once
+mix up its replies.
+
+```powershell
+python -m scripts.build_catalog          # all series (takes a while)
+python -m scripts.build_catalog 33 41    # or: only update these series
+git add config/catalog.json
+git commit -m "Update catalog"
+git push                                 # Vercel redeploys by itself
+```
+
+Only MP4 episodes are used on Vercel: it can't convert other formats.
+
+### 2. Give Vercel its own Telegram login
+
+Use a **separate** login for Vercel, so the local app and Vercel never share
+one (Telegram can cancel a login used from two places at once):
+
+```powershell
+$env:RKTV_TELEGRAM_SESSION = ".telegram/vercel.session"
+python -m scripts.telegram_login             # phone + code (a new "device")
+python -m scripts.telegram_export_session    # prints the secret string
+Remove-Item Env:RKTV_TELEGRAM_SESSION
+```
+
+Never paste that string into the repository, a chat, or anywhere public: it
+gives full access to your Telegram account. To revoke it: Telegram >
+Settings > Devices.
+
+### 3. Set the secrets on Vercel
+
+Vercel > your project > **Settings > Environment Variables** (Production):
+
+| Name | Value |
+|---|---|
+| `RKTV_TELEGRAM_API_ID` | from `.env` |
+| `RKTV_TELEGRAM_API_HASH` | from `.env` |
+| `RKTV_TELEGRAM_BOT` | from `.env` |
+| `RKTV_TELEGRAM_SESSION_STRING` | the string from step 2 |
+
+Then **Deployments > ... > Redeploy** (environment variables apply to new
+deployments only).
+
+### Limits to know
+
+* **Telegram login.** Several Vercel instances may use the login at the same
+  time from different addresses. If Telegram ever cancels it (the page then
+  shows "Telegram is not reachable"), repeat step 2 and update the variable.
+* **Bandwidth.** Every viewer's video passes through Vercel (roughly 0.5-1 GB
+  per viewer per hour). The free Hobby plan includes 100 GB a month.
+* **Seeking/buffering.** Each piece comes from Telegram on demand, so the
+  first seconds of an episode can take a moment to load.
+* **Durations.** The timetable uses the durations the bot reports. Episodes
+  without one get an estimate; the screen shows a short intermission if an
+  episode ends before its slot.
+* The bot sometimes deletes its old messages. The app then asks the bot for
+  that series again (slower start for that episode); rebuild the catalog now
+  and then to keep it fresh.
 
 ## Font: BN Oria
 
@@ -357,7 +406,8 @@ Before pushing, `git status` should show no `.env`, no
 | "FFmpeg not found" in the log | `pip install imageio-ffmpeg`, or set `RKTV_FFMPEG_PATH` to an `ffmpeg.exe` |
 | Page stays on "מיד מתחילים…" | Check the terminal log; `GET /health` shows media states |
 | "Refusing to use non-empty directory" | `RKTV_WORKSPACE_DIR` points to a folder with other files; use a new folder |
-| Port 8000 busy | `uvicorn app.main:app --reload --port 8001` |
+| "An Application Control policy has blocked this file" | Windows Smart App Control blocks `uvicorn.exe`; start it with `python -m uvicorn ...` instead |
+| Port 8000 busy | `python -m uvicorn app.main:app --reload --port 8001` |
 | No sound | Browsers block autoplay with sound; press "התחילו לצפות" once |
 | Ctrl+C waits for connections | add `--timeout-graceful-shutdown 5` |
 
