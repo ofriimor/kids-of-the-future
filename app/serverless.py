@@ -33,7 +33,7 @@ from app.models import (
     SlotView,
 )
 from app.providers.base import EpisodeUnavailable, ProviderError
-from app.telegram_stream import TelegramStreamer
+from app.telegram_stream import TelegramStreamer, shared_streamer
 from app.timetable import Timetable
 
 log = logging.getLogger("retro_kids_tv.serverless")
@@ -58,7 +58,7 @@ def create_serverless_app(
             log.warning("No catalog at %s: run python -m scripts.build_catalog", settings.catalog_file)
             catalog = Catalog(epoch=0, generated_at=0, shows=[], episodes=[])
     timetable = Timetable(catalog)
-    streamer = streamer or TelegramStreamer(settings, catalog)
+    streamer = streamer or shared_streamer(settings, catalog)
     by_media_id = {ep.media_id: ep for ep in catalog.episodes if ep.playable}
     max_range = settings.serverless_range_mb * 1024 * 1024
 

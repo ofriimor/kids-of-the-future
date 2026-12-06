@@ -37,8 +37,8 @@ async def collect(gen) -> bytes:
 # ---------------------------------------------------------------- config
 def test_shipped_vod_config_is_valid():
     cfg = load_vod_config(Path(__file__).parent.parent / "config" / "vod.json")
-    assert cfg is not None and {p.type for p in cfg.providers} == {"mock", "local_folder", "telegram_channel"}
-    assert [p.id for p in cfg.providers if p.enabled] == ["samples"]
+    assert cfg is not None and {p.type for p in cfg.providers} == {"channel_catalog", "mock", "local_folder", "telegram_channel"}
+    assert [p.id for p in cfg.providers if p.enabled] == ["channel"]
 
 
 def test_vod_config_rejects_duplicates(tmp_path):
@@ -198,3 +198,51 @@ async def test_telegram_channel_discovery(settings, tmp_path):
     prov.gateway.client.msgs.pop(2)
     with pytest.raises(MediaUnavailable):
         await prov.media_info(stored_ep(show.episodes[0]))
+
+
+# ---------------------------------------------------------------- channel catalog (the live channel's episodes)
+class _Streamer:
+    configured = True
+
+    def __init__(self):
+        self.calls = []
+
+    async def open_range(self, ep, start, end):
+        self.calls.append((ep.id, start, end))
+
+        async def gen():
+            yield FAKE_MP4[start:end + 1]
+        return gen()
+
+
+@pytest.mark.anyio
+async def test_channel_catalog(settings, tmp_path):
+    from app.catalog import Catalog, CatalogEpisode, save_catalog_file
+    from app.models import Show
+    from app.vod.providers.channel_catalog import ChannelCatalogProvider
+
+    path = tmp_path / "catalog.json"
+    save_catalog_file(Catalog(epoch=0, generated_at=0, shows=[
+        Show(id="s2", title="שנייה", number=2), Show(id="s1", title="ראשונה", number=1), Show(id="s9", title="ריקה")],
+        episodes=[
+            CatalogEpisode(id="s1:d1", show_id="s1", season=1, episode=2, duration_seconds=1200, message_id=5, doc_id=1,
+                           size=len(FAKE_MP4), mime_type="video/mp4"),
+            CatalogEpisode(id="s1:d2", show_id="s1", season=1, episode=1, title="פיילוט", duration_seconds=1300,
+                           message_id=6, doc_id=2, size=len(FAKE_MP4), mime_type="video/mp4"),
+            CatalogEpisode(id="s2:d3", show_id="s2", season=2, episode=1, duration_seconds=900, message_id=7, doc_id=3,
+                           size=len(FAKE_MP4), mime_type="video/mp4"),
+        ]), path)
+    streamer = _Streamer()
+    prov = ChannelCatalogProvider(ProviderConfig(id="ch", type="channel_catalog", options={"path": str(path)}),
+                                  ctx(settings, tmp_path), streamer=streamer)
+    shows = await prov.discover()
+    assert [(s.external_id, s.sort_key) for s in shows] == [("s2", "0000002"), ("s1", "0000001")]  # empty s9 skipped
+    s1 = shows[1]
+    assert [(e.number, e.title) for e in s1.episodes] == [(1, "פיילוט"), (2, "פרק 2")]
+
+    ep = stored_ep(s1.episodes[0])
+    assert (await prov.media_info(ep)).size == len(FAKE_MP4)
+    assert await collect(prov.open_range(ep, 3, 10)) == FAKE_MP4[3:11]
+    assert streamer.calls == [("s1:d2", 3, 10)]
+    with pytest.raises(MediaUnavailable):
+        await prov.media_info(stored_ep(s1.episodes[0], external_id="s1:gone"))
