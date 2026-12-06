@@ -1,0 +1,57 @@
+{
+  "_comment": "Demo catalog. Every video is rendered locally by FFmpeg from synthetic sources (original content, no third-party media). Durations are short so you can see transitions quickly. Series air in ascending 'number' order (gaps are fine), one random episode each.",
+  "demo_shows": [
+    {
+      "id": "kufsa",
+      "title": "הקופסה הצבעונית",
+      "description": "פסי צבע, צלצולים ושעון שרץ. תוכנית הדגמה.",
+      "color": "#ff4f9a",
+      "pattern": "testsrc2",
+      "tone_hz": 523,
+      "seasons": 2,
+      "episodes_per_season": 3,
+      "min_seconds": 45,
+      "max_seconds": 80,
+      "number": 17
+    },
+    {
+      "id": "shaon-hapsim",
+      "title": "שעון הפסים",
+      "description": "פסי בדיקה של פעם, עם מנגינה של קופסת נגינה.",
+      "color": "#ffd23f",
+      "pattern": "bars",
+      "tone_hz": 440,
+      "seasons": 1,
+      "episodes_per_season": 4,
+      "min_seconds": 40,
+      "max_seconds": 70,
+      "number": 18
+    },
+    {
+      "id": "olam-hatayim",
+      "title": "עולם התאים",
+      "description": "אוטומט תאי מצייר מדרגות ומשולשים.",
+      "color": "#27d3c3",
+      "pattern": "cells",
+      "tone_hz": 392,
+      "seasons": 2,
+      "episodes_per_season": 2,
+      "min_seconds": 50,
+      "max_seconds": 90,
+      "number": 19
+    },
+    {
+      "id": "hayim-bamaabada",
+      "title": "החיים במעבדה",
+      "description": "משחק החיים של קונוויי, פרק אחרי פרק.",
+      "color": "#ff7a1a",
+      "pattern": "life",
+      "tone_hz": 587,
+      "seasons": 1,
+      "episodes_per_season": 3,
+      "min_seconds": 40,
+      "max_seconds": 75,
+      "number": 21
+    }
+  ]
+}

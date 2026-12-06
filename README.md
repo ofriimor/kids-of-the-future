@@ -1,0 +1,371 @@
+# Retro Kids TV 📺
+
+A private, 24/7 nostalgic TV channel that runs on your own computer. Episodes
+play back to back on a server-controlled clock, every viewer joins the same
+live position, the next episode is prepared in the background, and every video
+file is temporary: it is deleted automatically once it has been broadcast.
+
+It ships with a **DemoProvider** that renders original sample episodes locally
+(no third-party media), so everything works out of the box, plus an HTTPS
+provider and a **Telegram provider** for content you are authorized to stream.
+
+---
+
+## Quick start (Windows + VS Code)
+
+Requirements: **Python 3.11 or newer** ([python.org](https://www.python.org/downloads/), tick "Add python.exe to PATH") and VS Code with the Python extension.
+
+Open the project folder in VS Code, then open a terminal (`` Ctrl+` ``):
+
+```powershell
+# 1. Create and activate a virtual environment
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+#   If PowerShell blocks the script, run once:
+#   Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+#   (or use Command Prompt: .venv\Scripts\activate.bat)
+
+# 2. Install dependencies (includes a bundled FFmpeg for the demo videos)
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+
+# 3. Run the tests
+pytest
+
+# 4. Start the channel
+uvicorn app.main:app --reload
+```
+
+Open **http://localhost:8000**. The first episode is rendered in a few
+seconds ("מיד מתחילים…"), then the broadcast starts. Episodes in the demo are
+40 to 90 seconds long so you can watch transitions happen.
+
+In VS Code you can also press **F5** and choose *"Retro Kids TV (uvicorn
+--reload)"*; the test explorer is preconfigured for pytest.
+
+> Tip: `uvicorn app.main:app --reload --timeout-graceful-shutdown 5` makes
+> Ctrl+C / reloads finish quickly even while a browser is connected.
+
+### Try the "live" behavior
+
+1. Open http://localhost:8000 and wait 20 seconds.
+2. Open the same address in a second browser window (or on your phone if you
+   deliberately expose it, see Security). It joins at the same moment, it
+   does not restart the episode.
+3. Watch an episode end: static, a "now showing" bumper, and the next episode.
+
+---
+
+## How it works
+
+```
+             ┌──────────────── ChannelService (1 tick/second) ─────────────────┐
+             │                                                                  │
+ config ──▶ Provider ──▶ Scheduler ──▶ VideoManager ──▶ temp workspace (.part → .mp4)
+ (shows)   (demo/http)   timeline     downloads, states,        │
+                         clock        readers, deletion         ▼
+                                                     GET /api/media/{opaque id}
+                                                     (HTTP Range, 206 Partial Content)
+ Browser ── polls /api/channel/live every ~4 s, keeps <video> at serverNow − slot.start
+```
+
+| File | Role |
+|---|---|
+| `app/main.py` | FastAPI app, routes, security headers, lifespan (startup/shutdown) |
+| `app/channel.py` | The broadcast loop: advances the timeline, starts downloads and prefetches, skips failures, persists state |
+| `app/scheduler.py` | Pure scheduling logic: picks episodes, keeps a contiguous timeline, cooldowns for failed episodes |
+| `app/video_manager.py` | Temporary-file lifecycle: `QUEUED → DOWNLOADING → READY → PLAYING → FINISHED → DELETING → DELETED` (or `FAILED`) |
+| `app/media_response.py` | Range-aware streaming response that knows when the client is really done |
+| `app/cleanup.py` | Workspace safety marker, Windows-tolerant deletion, stale-file cleanup |
+| `app/providers/` | `base.py` interface, `demo_provider.py`, `http_provider.py`, `telegram_provider.py` + `telegram_parsing.py`, `ffmpeg_util.py` |
+| `scripts/` | `telegram_login.py` (one-time login), `telegram_probe.py` (test the bot connection) |
+| `static/` | Hebrew RTL frontend (HTML, CSS, vanilla JS) |
+| `config/shows.json` | Demo catalog (show names, patterns, durations) |
+
+### A real live channel (not a "plays while watched" playlist)
+
+The channel is **server-authoritative and advances with the wall clock while
+the server process is running**, whether or not anyone is watching. Each slot
+has a start time on the server clock; a viewer who opens the page at 18:12
+for a slot that started at 18:00 begins at minute 12. The browser estimates
+the server/browser clock difference and corrects drift larger than 3.5 s.
+
+What it does **not** do: broadcast while the backend is stopped. When the
+server starts again it reads a small timeline file (`channel_state.json` in
+the temp workspace) and continues on the same timetable:
+
+* restarted before the current episode ended (e.g. `--reload` after a code
+  change) → resumes mid-episode on the original clock. The file is fetched
+  again, so viewers see a short standby screen first;
+* restarted after part of the saved timeline elapsed → continues with the
+  slot scheduled for *now* (the skipped episodes were simply never shown);
+* restarted after the whole saved timeline elapsed → starts a fresh episode now.
+
+This is also how Uvicorn's `--reload` is handled: the reloader starts a new
+process that loses in-memory state, but the timeline file survives in the
+temp folder. Run a **single** server process; multiple workers would each run
+their own channel.
+
+When an episode is not ready yet (first start, slow download), the channel
+shows standby and its clock is held until the file is ready, so nobody misses
+the beginning. Once an episode is on air its clock never stops.
+
+### Programming: series order, random episode
+
+By default (`RKTV_ROTATION=series_order`) the channel works like this:
+
+1. Series air in ascending order of their catalog `number` (the demo uses
+   17, 18, 19, 21: gaps such as a missing 20 are fine).
+2. For each series, **one random episode** is chosen. A series doesn't repeat
+   an episode until all of its episodes have had a turn.
+3. After the highest number, the rotation wraps back to the lowest.
+4. A series with no available episode is skipped (logged), and the rotation
+   moves on to the next number.
+
+The rotation position and the "recently played" memory are saved in the
+timeline file, so a restart continues with the next series instead of
+starting over. `RKTV_ROTATION=shuffle` restores the older mode: random series
+order, each series airing its episodes in sequence.
+
+To set the order for your own content, give each show a `number` in
+`config/shows.json` (demo) or `config/authorized_sources.json` (HTTP provider).
+
+The page shows **עכשיו בשידור** and **מיד אחר כך** under the TV, and the
+guide lists start times and episode lengths taken from the real schedule. A failed episode gets a
+10-minute cooldown and is skipped; after 5 consecutive failures the channel
+goes off-air for a minute instead of retrying in a loop. An empty or
+unreachable catalog shows an off-air screen and is retried every minute.
+
+---
+
+## Temporary storage and cleanup
+
+* Workspace: `%TEMP%\retro-kids-tv` by default (`RKTV_WORKSPACE_DIR` to change).
+  It contains a marker file; the app **refuses to use a non-empty folder
+  without that marker**, so it can never delete your own videos.
+* At most **two** episodes exist at once: the current one and the prefetched
+  next one (prefetch starts `RKTV_PREFETCH_LEAD_SECONDS` before the current
+  episode ends).
+* Downloads are written to `<random id>.part` and only renamed to
+  `<random id>.mp4` (atomic `os.replace`) after verification: non-empty, under
+  the size limit, valid MP4 signature. Partial files are never served.
+* Limits: per-file size, total workspace size, minimum free disk space,
+  download timeout, number of retries, number of concurrent downloads.
+* **When is a file deleted?** When its slot has ended, a grace period has
+  passed (`RKTV_DELETE_GRACE_SECONDS`, for viewers a few seconds behind), and
+  no HTTP response is still reading it. Reader counting is tied to the
+  completion of the actual HTTP response, not to the route handler returning.
+  Video responses are served in chunks of at most 8 MB, so connections are
+  short-lived and nothing pins a file for long.
+* Prefetches that are no longer needed (schedule changed) are cancelled and
+  their partial files removed.
+* **Windows file locking**: a file that is still open (by a response, an
+  antivirus scan, an FFmpeg process that is shutting down) cannot be deleted.
+  The app keeps it in `FINISHED` and retries every second; leftover files that
+  no entry owns are swept as orphans.
+* **Shutdown** (Ctrl+C, reload): downloads are cancelled and the media folder
+  is emptied. An `atexit` hook tries once more.
+* **Startup**: any `.mp4` / `.part` left from a previous run is deleted.
+
+**Limits of guaranteed deletion.** If the process is killed hard (Task
+Manager "End task", power loss, blue screen) no cleanup code can run, and at
+most two temporary files (plus one partial) stay in `%TEMP%\retro-kids-tv\media`
+until the next start of the app, which removes them. If you stop using the
+app, delete that folder manually. Windows' own temp cleanup (Storage Sense) may
+also remove it eventually. Deleting a file also does not securely erase it
+from the disk.
+
+---
+
+## API
+
+| Method & path | Description |
+|---|---|
+| `GET /health` | Status, provider, channel state, media state counts, workspace size |
+| `GET /api/channel/live` | `status` (`on_air` / `standby` / `off_air`), `server_time`, current slot with live `offset_seconds` and media URL, next slot |
+| `GET /api/channel/schedule` | Current + upcoming slots with start times |
+| `GET /api/channel/next` | The next slot and its prefetch state |
+| `GET /api/shows` | Shows with episode counts |
+| `GET`/`HEAD /api/media/{media_id}` | The video. Supports `Range` (206, 416), opaque ids only |
+| `POST /api/channel/restart` | Rebuilds the schedule. **Disabled** unless `RKTV_ADMIN_TOKEN` is set; then requires header `X-Admin-Token` |
+
+Errors are JSON: `{"error": "not_found", "detail": "..."}`. Interactive docs:
+http://localhost:8000/docs.
+
+---
+
+## Adding an authorized content provider
+
+### Option A: HTTPS files you have rights to (built in)
+
+For content you own or are licensed to use (your own hosting, a licensed
+service, public-domain or Creative Commons files whose license allows it):
+
+1. Copy `config/authorized_sources.example.json` to
+   `config/authorized_sources.json` (git-ignored).
+2. List `allowed_hosts`, and for each episode its `url` (HTTPS only),
+   `duration_seconds`, and a `license` note saying who authorized it.
+3. Files must be browser-friendly MP4 (H.264 video, AAC audio, ideally
+   encoded with `-movflags +faststart`).
+4. Set `RKTV_PROVIDER=http` in `.env` and restart.
+
+Redirects to hosts outside `allowed_hosts` are rejected; URLs are never logged.
+
+### Option B: write your own provider
+
+Subclass `ContentProvider` in `app/providers/` and implement three methods:
+
+```python
+class MyProvider(ContentProvider):
+    name = "mine"
+    async def list_shows(self) -> list[Show]: ...
+    async def list_episodes(self, show_id: str) -> list[Episode]: ...  # include duration_seconds
+    async def fetch_episode(self, episode_id: str, destination: Path, *, max_bytes: int) -> None:
+        ...  # write the MP4 to `destination`; raise EpisodeUnavailable / ProviderError on failure
+```
+
+Register it in `app/providers/__init__.py` and add its name to the `provider`
+pattern in `app/config.py`. Verification, atomic rename, retries, timeouts,
+prefetching, serving and deletion are handled for you.
+
+### Option C: Telegram bot (built in)
+
+Streams episodes from a Telegram bot through your own account (Telethon).
+Short version, full guide in **[docs/TELEGRAM.md](docs/TELEGRAM.md)**:
+
+```powershell
+# 1. fill in RKTV_TELEGRAM_API_ID / _API_HASH / _BOT in .env (from my.telegram.org)
+python -m scripts.telegram_login          # once: phone + code
+python -m scripts.telegram_probe 33       # check catalog, episodes, pagination
+python -m scripts.telegram_probe 33 --download   # check one real download
+# 2. set RKTV_PROVIDER=telegram in .env, then:
+uvicorn app.main:app --reload
+```
+
+---
+
+## Cloud hosting (Railway, Render, Fly.io)
+
+Serverless platforms (Vercel, Netlify, Firebase Functions) can't run this
+app: the channel is a long-running process that downloads and streams long
+videos. Use a host that runs an always-on container. The repository includes a
+`Dockerfile` (works on any container host) and `railway.json`.
+
+1. Export your Telegram login as a secret string (on your PC, once):
+   `python -m scripts.telegram_export_session`
+2. Push the code to your private GitHub repository.
+3. Create a project from the repository on the host, with **one** instance.
+4. Set these as secret environment variables on the host (never in the repo):
+   `RKTV_PROVIDER=telegram`, `RKTV_TELEGRAM_API_ID`, `RKTV_TELEGRAM_API_HASH`,
+   `RKTV_TELEGRAM_BOT`, `RKTV_TELEGRAM_SESSION_STRING`, plus
+   `RKTV_PREFETCH_LEAD_SECONDS=3600`, `RKTV_DOWNLOAD_TIMEOUT_SECONDS=7200`,
+   `RKTV_MAX_FILE_SIZE_MB=1500` and a `RKTV_MAX_WORKSPACE_MB` that fits the
+   host's disk.
+5. Give the service a public domain. The app listens on `$PORT`.
+
+Important:
+* Don't run the same Telegram login in two places at once (e.g. your PC and
+  the cloud). Telegram can revoke a session used from two locations
+  simultaneously. Stop the local server first.
+* Each deploy restarts the server, which re-reads the full catalog from the
+  bot. Avoid deploying many times a day.
+* Viewers stream from the host, so outgoing bandwidth is the main cost
+  (roughly 1 GB per viewer per hour).
+
+## Font: BN Oria
+
+The interface uses **BN Oria** when it's installed, with Rubik / Secular One as
+fallbacks.
+
+1. Copy your licensed BN Oria file(s) into `static/fonts/` (`.woff2`, `.woff`,
+   `.ttf` or `.otf`). Any file name containing "oria" works; a name that also
+   contains "bold" is used for bold text.
+2. Restart the server and refresh the page with Ctrl+F5.
+3. Check http://localhost:8000/health: it should say `"font_installed": true`.
+   The terminal also logs which file was found.
+
+BN Oria is a commercial font: make sure your license covers web use
+(`@font-face`). Details in `static/fonts/README.md`.
+
+## Security defaults
+
+* Uvicorn listens on **127.0.0.1** only. Do not add `--host 0.0.0.0` unless you
+  understand that anyone on your network could then watch and call the API.
+* Media is addressed by random ids; no endpoint accepts a path. Ids are
+  validated by pattern before lookup.
+* Security headers (CSP, `nosniff`, `X-Frame-Options`, no referrer).
+* Secrets only via `.env` (git-ignored). The admin endpoint is off by default
+  and compares tokens in constant time.
+* Logs contain episode ids and hostnames, never URLs or tokens.
+
+---
+
+## Tests
+
+```powershell
+pytest            # ~5 seconds
+pytest -v         # list every test
+```
+
+Covered: episode selection and rotation, automatic transitions, live offset
+calculation, standby clock hold, missing / failed / unavailable episodes,
+prefetch and prefetch replacement, bounded retries and off-air back-off,
+atomic downloads, size and format checks, temporary-file deletion, "not
+deleted while a response is still streaming", client disconnects, unused
+prefetch cancellation, crash leftovers, concurrent Range requests, Range edge
+cases (suffix, open-ended capping, 416, multi-range), path traversal attempts,
+admin protection, server-restart recovery, and real MP4 generation with FFmpeg.
+
+Test media is synthetic: a few KB of generated bytes with an MP4 header, plus
+one 2-second clip rendered by FFmpeg.
+
+---
+
+## Put it in a private GitHub repository
+
+**With GitHub CLI** (`winget install GitHub.cli`, then `gh auth login`):
+
+```powershell
+git init
+git add .
+git commit -m "Retro Kids TV MVP"
+gh repo create retro-kids-tv --private --source . --push
+```
+
+**Without the CLI:** on github.com choose **New repository**, name it
+`retro-kids-tv`, select **Private**, do not add a README, then:
+
+```powershell
+git init
+git add .
+git commit -m "Retro Kids TV MVP"
+git branch -M main
+git remote add origin https://github.com/<your-user>/retro-kids-tv.git
+git push -u origin main
+```
+
+Before pushing, `git status` should show no `.env`, no
+`authorized_sources.json`, no `.mp4`/`.part` files, and no `.venv`; all are in
+`.gitignore`.
+
+---
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| "FFmpeg not found" in the log | `pip install imageio-ffmpeg`, or set `RKTV_FFMPEG_PATH` to an `ffmpeg.exe` |
+| Page stays on "מיד מתחילים…" | Check the terminal log; `GET /health` shows media states |
+| "Refusing to use non-empty directory" | `RKTV_WORKSPACE_DIR` points to a folder with other files; use a new folder |
+| Port 8000 busy | `uvicorn app.main:app --reload --port 8001` |
+| No sound | Browsers block autoplay with sound; press "התחילו לצפות" once |
+| Ctrl+C waits for connections | add `--timeout-graceful-shutdown 5` |
+
+## Licensing of bundled assets
+
+The logo (`static/logo.png`, `static/favicon.png`) was supplied by the project
+owner. The CSS TV set and demo videos are original to this project. Demo episodes are generated at runtime from FFmpeg's built-in test
+sources and a procedurally generated chime. FFmpeg is distributed by the
+`imageio-ffmpeg` package under its own (LGPL/GPL) license. Fonts (Rubik,
+Secular One) load from Google Fonts under the SIL Open Font License; system
+fonts are used if offline.

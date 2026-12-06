@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+
+# Secrets and local config
+.env
+config/authorized_sources.json
+*.session
+*.session-journal
+.telegram/
+
+# Never commit media
+*.mp4
+*.m4v
+*.mkv
+*.webm
+*.avi
+*.mov
+*.part
+media/
+tmp/
+
+# Editors / OS
+.vscode/*
+!.vscode/launch.json
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db

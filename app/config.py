@@ -1,0 +1,117 @@
+"""Application settings.
+
+Every setting can be overridden with an environment variable named
+``RKTV_<FIELD_NAME_IN_UPPER_CASE>`` (for example ``RKTV_MAX_FILE_SIZE_MB=300``),
+either in the shell or in a local ``.env`` file (never committed to Git).
+"""
+
+from __future__ import annotations
+
+import os
+import tempfile
+from pathlib import Path
+
+from pydantic import BaseModel, Field, SecretStr
+
+try:  # python-dotenv is optional at runtime
+    from dotenv import load_dotenv
+except ImportError:  # pragma: no cover
+    load_dotenv = None
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+ENV_PREFIX = "RKTV_"
+
+
+class Settings(BaseModel):
+    # --- content -----------------------------------------------------------
+    provider: str = Field("demo", pattern=r"^(demo|http|telegram)$")
+    shows_config: Path = PROJECT_ROOT / "config" / "shows.json"
+    authorized_sources: Path = PROJECT_ROOT / "config" / "authorized_sources.json"
+    ffmpeg_path: str = ""  # empty = use the ffmpeg bundled with imageio-ffmpeg
+
+    # --- temporary storage ---------------------------------------------------
+    workspace_dir: Path = Path(tempfile.gettempdir()) / "retro-kids-tv"
+    max_file_size_mb: int = Field(500, ge=1, le=20_000)
+    max_workspace_mb: int = Field(2_000, ge=1)
+    min_free_disk_mb: int = Field(500, ge=0)
+    delete_grace_seconds: float = Field(15.0, ge=0)
+
+    # --- downloads -------------------------------------------------------------
+    max_concurrent_downloads: int = Field(1, ge=1, le=4)
+    download_timeout_seconds: float = Field(600.0, gt=0)
+    download_retries: int = Field(2, ge=0, le=10)
+    retry_backoff_seconds: float = Field(3.0, ge=0)
+    catalog_timeout_seconds: float = Field(30.0, gt=0)
+
+    # --- channel ----------------------------------------------------------------
+    prefetch_lead_seconds: float = Field(900.0, ge=0)
+    tick_interval_seconds: float = Field(1.0, gt=0)
+    schedule_lookahead: int = Field(6, ge=2, le=50)
+    # series_order: series in ascending catalog number, one random episode each, then wrap.
+    # shuffle: rotate shows randomly, each show's episodes in order (previous behavior).
+    rotation: str = Field("series_order", pattern=r"^(series_order|shuffle)$")
+    failure_cooldown_seconds: float = Field(600.0, ge=0)
+    max_consecutive_failures: int = Field(5, ge=1)
+    off_air_retry_seconds: float = Field(60.0, gt=0)
+    random_seed: int | None = None
+
+    # --- serving -------------------------------------------------------------------
+    max_range_chunk_mb: int = Field(8, ge=1, le=256)
+    max_readers_per_media: int = Field(64, ge=1)
+
+    # --- telegram provider (RKTV_PROVIDER=telegram) ----------------------------------
+    # Credentials come from .env only. api_id/api_hash: https://my.telegram.org
+    telegram_api_id: int | None = None
+    telegram_api_hash: SecretStr = SecretStr("")
+    telegram_session: Path = PROJECT_ROOT / ".telegram" / "rktv.session"  # git-ignored
+    # For cloud hosting: the same login as a secret string (python -m scripts.telegram_export_session).
+    # When set, it is used instead of the session file.
+    telegram_session_string: SecretStr = SecretStr("")
+    telegram_bot: str = Field("", pattern=r"^(|@?[A-Za-z][A-Za-z0-9_]{2,63}|-?\d{1,20})$")
+    telegram_catalog_command: str = Field("/normal", pattern=r"^/[A-Za-z0-9_]{1,64}$")
+    telegram_command_interval_seconds: float = Field(3.0, ge=0)  # pacing between bot commands
+    telegram_poll_seconds: float = Field(1.0, gt=0)
+    telegram_quiet_seconds: float = Field(4.0, gt=0)  # reply is complete after this much silence
+    telegram_response_timeout_seconds: float = Field(45.0, gt=0)
+    telegram_max_pages: int = Field(30, ge=1, le=500)
+    telegram_flood_wait_max_seconds: float = Field(120.0, ge=0)
+    # Planning estimate for videos sent without duration metadata (replaced by
+    # the real duration after download). Median of the series' known durations
+    # is used when available.
+    telegram_default_duration_minutes: float = Field(25.0, gt=0, le=360)
+    telegram_remux: bool = True  # make files browser-ready (faststart / transcode when needed)
+    telegram_transcode: bool = True  # allow re-encoding to H.264/AAC if the codec isn't browser-safe
+    discovery_timeout_seconds: float = Field(300.0, gt=0)
+
+    # --- admin ---------------------------------------------------------------------
+    # Empty token = POST /api/channel/restart is disabled.
+    admin_token: SecretStr = SecretStr("")
+
+    @property
+    def media_dir(self) -> Path:
+        return self.workspace_dir / "media"
+
+    @property
+    def state_file(self) -> Path:
+        return self.workspace_dir / "channel_state.json"
+
+    @property
+    def max_file_bytes(self) -> int:
+        return self.max_file_size_mb * 1024 * 1024
+
+    @property
+    def max_workspace_bytes(self) -> int:
+        return self.max_workspace_mb * 1024 * 1024
+
+
+def load_settings(**overrides) -> Settings:
+    """Build settings from defaults, ``.env``, environment and explicit overrides."""
+    if load_dotenv is not None:
+        load_dotenv(PROJECT_ROOT / ".env", override=False)
+    values: dict = {}
+    for name in Settings.model_fields:
+        raw = os.environ.get(ENV_PREFIX + name.upper())
+        if raw is not None and raw != "":
+            values[name] = raw
+    values.update(overrides)
+    return Settings(**values)
