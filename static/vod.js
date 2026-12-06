@@ -444,7 +444,14 @@
     ui.accessDone.disabled = true;
     ui.accessStatus.textContent = "בודקים…";
     try {
-      const res = await api(`/api/vod/access/${encodeURIComponent(ch.id)}/confirm`, { method: "POST" });
+      let proof = null;
+      try { proof = localStorage.getItem(`rktv-vod-proof:${ch.id}`); } catch { /* storage unavailable */ }
+      const res = await api(`/api/vod/access/${encodeURIComponent(ch.id)}/confirm`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ proof }),
+      });
+      try { localStorage.removeItem(`rktv-vod-proof:${ch.id}`); } catch { /* storage unavailable */ }
       state.challenge = null;
       clearInterval(state.accessTimer);
       show(ui.access, false);

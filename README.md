@@ -370,8 +370,16 @@ remove or restore series and episodes (removals survive syncs), switch the
 whole library off, revoke every playback link, and read the audit log.
 
 The library syncs on startup and every 30 minutes (`sync_interval_minutes`
-in `config/vod.json`). It is **off on Vercel**, because it needs a database
-and a background sync; the live channel there is unaffected.
+in `config/vod.json`).
+
+**On Vercel** the library runs *stateless*: each server instance builds its
+catalog on its first request (and again every sync interval) in its temp
+folder, access steps are signed values instead of database rows (the wait is
+still enforced; a completed step stays valid for up to an hour), and the admin
+page is read-only. To change what is shown, edit `config/vod.json` and push,
+or set `RKTV_VOD_ENABLED=false` to switch the library off. Links are signed
+with `RKTV_VOD_SECRET` if set, otherwise with a key derived from the Telegram
+session secret, so every instance accepts them.
 
 ## Font: BN Oria
 

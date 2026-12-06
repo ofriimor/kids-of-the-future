@@ -5,11 +5,24 @@
   const $ = (id) => document.getElementById(id);
   const id = location.pathname.split("/").pop();
   const status = $("status");
+  // On some hosts the server keeps no state: it hands back a signed "opened at"
+  // proof, which the player tab (same site) sends along when the viewer continues.
+  const proofKey = `rktv-vod-proof:${id}`;
+  let saved = null;
+  try { saved = localStorage.getItem(proofKey); } catch { /* storage unavailable */ }
   let info;
   try {
-    const res = await fetch(`/api/vod/access/${encodeURIComponent(id)}/opened`, { method: "POST", cache: "no-store" });
+    const res = await fetch(`/api/vod/access/${encodeURIComponent(id)}/opened`, {
+      method: "POST",
+      cache: "no-store",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ proof: saved }),
+    });
     if (!res.ok) throw new Error(String(res.status));
     info = await res.json();
+    if (info.proof) {
+      try { localStorage.setItem(proofKey, info.proof); } catch { /* storage unavailable */ }
+    }
   } catch {
     $("title").textContent = "הקישור הזה כבר לא בתוקף";
     $("text").textContent = "חזרו לאתר ובחרו את הפרק שוב.";

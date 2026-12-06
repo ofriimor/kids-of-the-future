@@ -4,6 +4,7 @@
   ``config/catalog.json`` on every request (see ``app.timetable``).
 * ``/api/media/{id}`` streams the requested byte range straight from Telegram
   (see ``app.telegram_stream``). Nothing is stored on the server.
+* ``/api/vod/*`` is the on-demand library in stateless mode (see ``app.vod.service``).
 
 The page and the player are the same as in local mode.
 """
@@ -65,8 +66,23 @@ def create_serverless_app(
     install_common(app)
     from app.vod.api import build_vod_router
 
-    # VOD needs a database and a sync process: off in serverless mode.
-    app.include_router(build_vod_router(settings, lambda request: None))
+    from app.vod.service import VodService
+
+    # VOD, stateless: each instance builds its catalog on its first request
+    # (see VodService.ensure_fresh). Built lazily so a broken VOD config never
+    # stops the live channel from starting.
+    vod_state: dict = {}
+
+    def get_vod(request: Request) -> VodService | None:
+        if "svc" not in vod_state:
+            try:
+                vod_state["svc"] = VodService.build(settings, clock)
+            except Exception:
+                log.exception("VOD not started")
+                vod_state["svc"] = None
+        return vod_state["svc"]
+
+    app.include_router(build_vod_router(settings, get_vod))
 
     # ------------------------------------------------------------ timetable
     def status() -> tuple[str, str | None]:

@@ -133,4 +133,7 @@ def load_settings(**overrides) -> Settings:
     if "serverless" not in values and os.environ.get("VERCEL"):
         values["serverless"] = True
     values.update(overrides)
+    if values.get("serverless") in (True, "1", "true", "True") and "vod_db" not in values:
+        # Vercel: only the temp folder is writable, and it lasts as long as one instance.
+        values["vod_db"] = Path(tempfile.gettempdir()) / "rktv-vod.sqlite3"
     return Settings(**values)

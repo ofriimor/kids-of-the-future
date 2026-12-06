@@ -50,3 +50,25 @@ class TokenSigner:
         except ValueError:
             return None
         return episode_id
+
+    # Generic signed values, for state that has to survive without a database
+    # (serverless mode): the server can trust what it signed earlier.
+    def seal(self, kind: str, *fields: str | float) -> str:
+        payload = "|".join([kind, *(str(int(f)) if isinstance(f, float) else str(f) for f in fields)]).encode("utf-8")
+        return f"{_b64(payload)}.{_b64(self._sig(payload))}"
+
+    def unseal(self, token: str, kind: str, count: int) -> list[str] | None:
+        """The fields of a value sealed with ``seal(kind, ...)``, or None if forged."""
+        try:
+            p64, s64 = token.split(".", 1)
+            payload, sig = _unb64(p64), _unb64(s64)
+            if not hmac.compare_digest(sig, self._sig(payload)):
+                return None
+            parts = payload.decode("utf-8").split("|")
+        except (ValueError, TypeError, UnicodeDecodeError):
+            return None
+        if len(parts) < count + 1 or parts[0] != kind:
+            return None
+        # The first field may itself contain "|" (episode ids don't, but be safe): join the head.
+        head = "|".join(parts[1:len(parts) - count + 1])
+        return [head, *parts[len(parts) - count + 1:]]
