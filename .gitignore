@@ -13,6 +13,10 @@ config/authorized_sources.json
 *.session-journal
 .telegram/
 
+# VOD database and your own media library
+data/
+media-library/
+
 # Never commit media
 *.mp4
 *.m4v

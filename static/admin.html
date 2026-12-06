@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>ניהול הספרייה - הילדים של העתיד</title>
+  <link rel="icon" href="/static/favicon.png" type="image/png">
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/pages.css">
+</head>
+<body class="page">
+  <main class="page-card admin">
+    <div class="admin-row admin-top">
+      <h1>ניהול ספריית הסדרות</h1>
+      <a href="/" class="mini">לאתר ←</a>
+    </div>
+
+    <form class="admin-row admin-login" id="login">
+      <label class="visually-hidden" for="token">קוד ניהול</label>
+      <input id="token" type="password" autocomplete="current-password" placeholder="קוד ניהול (RKTV_ADMIN_TOKEN)">
+      <button class="pill-button pill-small pill-green" type="submit">כניסה</button>
+      <button class="pill-button pill-small" type="button" id="logout" hidden>יציאה</button>
+    </form>
+    <p class="admin-msg" id="msg" aria-live="polite"></p>
+
+    <div id="panel" hidden>
+      <h2>מצב</h2>
+      <div class="admin-row">
+        <span id="stateChip" class="chip"></span>
+        <button class="pill-button pill-small" type="button" id="kill"></button>
+        <button class="pill-button pill-small" type="button" id="revoke">ביטול כל קישורי הצפייה</button>
+        <button class="pill-button pill-small" type="button" id="syncAll">סנכרון עכשיו</button>
+      </div>
+
+      <h2>מקורות תוכן</h2>
+      <table>
+        <thead><tr><th>מקור</th><th>סוג</th><th>הרשאה / רישיון</th><th>רשימת היתר</th><th>סנכרון אחרון</th><th></th></tr></thead>
+        <tbody id="providers"></tbody>
+      </table>
+
+      <h2>סדרות</h2>
+      <div id="shows"></div>
+
+      <h2>יומן פעולות</h2>
+      <table>
+        <thead><tr><th>מתי</th><th>מי</th><th>פעולה</th><th>יעד</th><th>פרטים</th></tr></thead>
+        <tbody id="audit"></tbody>
+      </table>
+    </div>
+  </main>
+  <script src="/static/admin.js" defer></script>
+</body>
+</html>

@@ -120,6 +120,8 @@ def settings(tmp_path: Path) -> Settings:
         off_air_retry_seconds=30,
         random_seed=7,
         max_range_chunk_mb=1,
+        vod_enabled=False,
+        vod_db=tmp_path / "vod.sqlite3",
     )
 
 

@@ -66,6 +66,9 @@
   };
 
   const prefs = loadPrefs();
+  // In "סדרות" (VOD) mode vod.js owns the <video>; the live player only keeps
+  // its info up to date and takes the screen back when the mode returns to live.
+  const isVod = () => document.body.dataset.mode === "vod";
 
   // ------------------------------------------------------------ helpers
   const browserNow = () => Date.now() / 1000;
@@ -186,6 +189,7 @@
 
   // -------------------------------------------------------------- playback
   async function syncPlayback(data) {
+    if (isVod()) return;
     const now = data.now;
     if (data.status !== "on_air" || !now || !now.media) {
       showStandby(data);
@@ -300,19 +304,21 @@
   }
 
   // ---------------------------------------------------------- video events
-  video.addEventListener("waiting", () => show(ui.spinner, true));
+  video.addEventListener("waiting", () => { if (!isVod()) show(ui.spinner, true); });
   video.addEventListener("playing", () => {
+    if (isVod()) return;
     show(ui.spinner, false);
     show(ui.intermission, false);
     ui.powerLed.classList.add("on");
   });
-  video.addEventListener("canplay", () => show(ui.spinner, false));
+  video.addEventListener("canplay", () => { if (!isVod()) show(ui.spinner, false); });
   video.addEventListener("ended", () => {
+    if (isVod()) return;
     showIntermission();
     schedulePoll(800);
   });
   video.addEventListener("error", () => {
-    if (!state.mediaId || state.switching) return;
+    if (isVod() || !state.mediaId || state.switching) return;
     state.mediaErrors += 1;
     if (state.mediaErrors > MAX_MEDIA_RETRIES) {
       // Give up on this file; the next poll decides what is on air now.
@@ -517,6 +523,19 @@
     const key = e.key.toLowerCase();
     if (key === "f" || key === "כ") toggleFullscreen();
     if (key === "m" || key === "צ") ui.muteButton.click();
+  });
+
+  // Mode switch (vod.js): leaving VOD hands the screen back to the live broadcast.
+  document.addEventListener("rktv:mode", (e) => {
+    if (e.detail && e.detail.mode === "live") {
+      state.mediaId = null;
+      state.switching = false;
+      show(ui.spinner, false);
+      schedulePoll(0);
+    } else {
+      show(ui.spinner, false);
+      show(ui.startOverlay, false);
+    }
   });
 
   // Coming back to the tab: re-sync immediately (timers are throttled in background tabs).

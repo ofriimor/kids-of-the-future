@@ -321,6 +321,58 @@ deployments only).
   that series again (slower start for that episode); rebuild the catalog now
   and then to keep it fresh.
 
+## Video on demand ("סדרות לפי בחירה")
+
+Next to the live channel there is an on-demand library: the switch in the
+header toggles between **שידור חי** (the default) and **סדרות לפי בחירה**.
+Viewers browse series, pick a season and an episode, and watch with
+play/pause, ±10 s, a seek bar, resume where they stopped, and auto-next.
+
+The library is provider-agnostic. Sources are listed in `config/vod.json`;
+nothing about a particular service is hard-coded:
+
+| type | what it reads | options |
+| --- | --- | --- |
+| `mock` | generated sample series (FFmpeg), with a sample sponsor step | `interactive_every`, `sponsor_seconds`, `expiring_hours`, `shows` |
+| `local_folder` | your own video files | `root` (default `media-library`) |
+| `telegram_channel` | posts in a Telegram channel **you own or administer** | `channel`, `show_from` (`hashtag`/`caption`), `show_titles`, `max_messages` |
+
+Every provider also has `enabled`, `title`, `license` (who granted the rights;
+shown on the admin page), `allow` / `deny` (glob patterns on series ids or
+titles; an empty `allow` shows nothing), and sync limits
+(`min_sync_interval_seconds`, `retries`, `retry_backoff_seconds`,
+`discover_timeout_seconds`).
+
+**Local folder layout:**
+
+```
+media-library/
+  My Show/
+    show.json          {"title": "...", "description": "...", "color": "#ff7a1a"}   (optional)
+    poster.jpg         (optional)
+    episodes.json      {"Season 1/פרק 1.mp4": {"title": "..."}}                     (optional)
+    Season 1/פרק 1.mp4      also: S01E02.mp4, עונה 2/04 - name.mp4, Episode 3.mp4
+```
+
+**Telegram channel captions:** `#show_tag עונה 2 פרק 3` (or `S02E03`), with
+the episode title on the next line. Only MP4/WebM posts are listed. Uses your
+Telegram login from `.env`.
+
+**How access works.** Playback links are signed, expire
+(`RKTV_VOD_LINK_TTL_MINUTES`) and can all be revoked at once. If a provider
+needs an access step (for example a sponsor message), the viewer must open it
+themselves; the server enforces the wait and each step works once. Nothing
+skips ads, DRM or access controls.
+
+**Admin page:** set `RKTV_ADMIN_TOKEN` in `.env`, open
+`http://127.0.0.1:8001/admin` and enter it. There you can sync sources, hide,
+remove or restore series and episodes (removals survive syncs), switch the
+whole library off, revoke every playback link, and read the audit log.
+
+The library syncs on startup and every 30 minutes (`sync_interval_minutes`
+in `config/vod.json`). It is **off on Vercel**, because it needs a database
+and a background sync; the live channel there is unaffected.
+
 ## Font: BN Oria
 
 The interface uses **BN Oria** when it's installed, with Rubik / Secular One as
