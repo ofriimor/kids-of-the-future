@@ -78,8 +78,6 @@ class TelethonGateway:
         s = self.settings
         if not s.telegram_api_id or not s.telegram_api_hash.get_secret_value():
             raise ProviderError("Set RKTV_TELEGRAM_API_ID and RKTV_TELEGRAM_API_HASH in .env")
-        if not s.telegram_bot:
-            raise ProviderError("Set RKTV_TELEGRAM_BOT in .env (bot username or numeric id)")
         from telethon import TelegramClient
 
         session_string = s.telegram_session_string.get_secret_value().strip()
@@ -105,8 +103,13 @@ class TelethonGateway:
             await self.close()
             raise ProviderError(f"Telegram session is not authorized or has expired. {LOGIN_HINT}")
         target = s.telegram_bot
-        entity = int(target) if target.lstrip("-").isdigit() else target.lstrip("@")
-        self.bot = await self._guard(self.client.get_entity(entity))
+        if target:  # optional: channel-only users don't need a bot
+            entity = int(target) if target.lstrip("-").isdigit() else target.lstrip("@")
+            self.bot = await self._guard(self.client.get_entity(entity))
+
+    def _need_bot(self) -> None:
+        if self.bot is None:
+            raise ProviderError("Set RKTV_TELEGRAM_BOT in .env (bot username or numeric id)")
 
     async def _guard(self, awaitable):
         from telethon import errors
@@ -125,16 +128,19 @@ class TelethonGateway:
 
     async def send(self, text: str) -> int:
         await self.start()
+        self._need_bot()
         msg = await self._guard(self.client.send_message(self.bot, text))
         return msg.id
 
     async def fetch_since(self, min_id: int) -> list[BotMessage]:
         await self.start()
+        self._need_bot()
         msgs = await self._guard(self.client.get_messages(self.bot, min_id=min_id, limit=200))
         return [to_bot_message(m) for m in msgs if not m.out]
 
     async def download(self, message_id: int, dest: Path, max_bytes: int) -> None:
         await self.start()
+        self._need_bot()
         msg = await self._guard(self.client.get_messages(self.bot, ids=message_id))
         if msg is None or msg.document is None:
             raise EpisodeUnavailable("Episode message is no longer available")
