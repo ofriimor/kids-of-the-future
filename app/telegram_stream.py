@@ -114,31 +114,37 @@ class TelegramStreamer:
         raise AssertionError("unreachable")
 
     async def _iter_range(self, msg, ep: CatalogEpisode, start: int, end: int) -> AsyncIterator[bytes]:
-        from telethon import errors
-
         gw = await self._connected()
-        aligned = start - start % BLOCK
-        pos = aligned
-        it = gw.client.iter_download(msg.document, offset=aligned, request_size=BLOCK, file_size=ep.size)
-        try:
-            async for chunk in it:
-                chunk_start, pos = pos, pos + len(chunk)
-                lo, hi = max(start, chunk_start), min(end + 1, pos)
-                if hi > lo:
-                    yield bytes(chunk[lo - chunk_start : hi - chunk_start])
-                if pos > end or not chunk:
-                    break
-        except errors.FileReferenceExpiredError:
-            raise _ReferenceExpired() from None
-        except errors.FloodWaitError as exc:
-            raise ProviderError(f"Telegram rate limit: wait {exc.seconds}s") from None
-        except errors.RPCError as exc:
-            raise ProviderError(f"Telegram error: {type(exc).__name__}") from None
-        except (ConnectionError, OSError, asyncio.TimeoutError) as exc:
-            raise ProviderError(f"Telegram connection problem: {type(exc).__name__}") from None
-        finally:
-            with contextlib.suppress(Exception):
-                await it.close()
+        async for chunk in iter_document_range(gw.client, msg.document, ep.size, start, end):
+            yield chunk
+
+
+async def iter_document_range(client, document, size: int, start: int, end: int) -> AsyncIterator[bytes]:
+    """Bytes ``start..end`` (inclusive) of a Telegram document, via aligned 512 KB requests."""
+    from telethon import errors
+
+    aligned = start - start % BLOCK
+    pos = aligned
+    it = client.iter_download(document, offset=aligned, request_size=BLOCK, file_size=size)
+    try:
+        async for chunk in it:
+            chunk_start, pos = pos, pos + len(chunk)
+            lo, hi = max(start, chunk_start), min(end + 1, pos)
+            if hi > lo:
+                yield bytes(chunk[lo - chunk_start : hi - chunk_start])
+            if pos > end or not chunk:
+                break
+    except errors.FileReferenceExpiredError:
+        raise _ReferenceExpired() from None
+    except errors.FloodWaitError as exc:
+        raise ProviderError(f"Telegram rate limit: wait {exc.seconds}s") from None
+    except errors.RPCError as exc:
+        raise ProviderError(f"Telegram error: {type(exc).__name__}") from None
+    except (ConnectionError, OSError, asyncio.TimeoutError) as exc:
+        raise ProviderError(f"Telegram connection problem: {type(exc).__name__}") from None
+    finally:
+        with contextlib.suppress(Exception):
+            await it.close()
 
 
 class _ReferenceExpired(Exception):
