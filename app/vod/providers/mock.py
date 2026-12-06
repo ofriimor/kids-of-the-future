@@ -16,6 +16,7 @@ It also exercises the platform's harder paths:
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import time
 import zlib
 from collections.abc import AsyncIterator
@@ -130,10 +131,19 @@ class MockProvider(VodProvider):
             try:
                 await renderer.fetch_episode(demo_ep.id, part, max_bytes=self.ctx.settings.max_file_bytes)
                 part.replace(path)
+                self._trim_cache(keep=path)
             except Exception as exc:
                 part.unlink(missing_ok=True)
                 raise VodProviderError(f"Could not render mock episode: {exc}") from exc
             return path
+
+    def _trim_cache(self, keep, limit: int = 6) -> None:
+        """Keep only the most recent renders (serverless temp folders are small)."""
+        files = sorted(self.ctx.cache_dir.glob("*.mp4"), key=lambda f: f.stat().st_mtime, reverse=True)
+        for old in files[limit:]:
+            if old != keep:
+                with contextlib.suppress(OSError):  # still open on Windows: try again next time
+                    old.unlink()
 
     async def media_info(self, episode: StoredEpisode) -> MediaInfo:
         path = await self._render(episode)

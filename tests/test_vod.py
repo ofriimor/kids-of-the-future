@@ -283,3 +283,71 @@ def test_token_signer():
     assert s.verify(tok, 1000, 4) is None  # revoked epoch
     assert TokenSigner(b"o" * 32).verify(tok, 1000, 3) is None
     assert s.verify("garbage", 0, 3) is None and s.verify("a.b", 0, 3) is None
+
+
+# ---------------------------------------------------------------- serverless (stateless) mode
+def _instance(settings, tmp_path, clock, name):
+    """One serverless instance: its own temp database, the same environment."""
+    pc = ProviderConfig(id="fake", type="fake", allow=["*"], retries=1, retry_backoff_seconds=0)
+    prov = FakeVod(pc, ProviderContext(settings=settings, cache_dir=tmp_path / name))
+    prov.ctx_clock = clock
+    svc = VodService(settings, VodConfig(providers=[pc]), VodStore(tmp_path / f"{name}.sqlite3"), {"fake": prov}, clock)
+    app = FastAPI()
+    app.include_router(build_vod_router(settings, lambda request: svc))
+    return svc, prov, TestClient(app)
+
+
+def test_serverless_instances_share_nothing_but_agree(settings, tmp_path, clock):
+    settings = settings.model_copy(update={"serverless": True, "admin_token": SecretStr("t" * 32),
+                                           "telegram_session_string": SecretStr("s" * 40)})
+    a, prov_a, ca = _instance(settings, tmp_path, clock, "a")
+    b, _, cb = _instance(settings, tmp_path, clock, "b")
+
+    # Each instance syncs on its first request; ids are the same everywhere.
+    assert prov_a.calls == 0
+    shows_a = ca.get("/api/vod/shows").json()["shows"]
+    assert prov_a.calls == 1 and [s["id"] for s in shows_a] == [s["id"] for s in cb.get("/api/vod/shows").json()["shows"]]
+    ca.get("/api/vod/shows")
+    assert prov_a.calls == 1  # not again until the sync interval passes
+
+    # A link made by instance A plays on instance B.
+    eps = ca.get(f"/api/vod/shows/{shows_a[0]['id']}").json()["seasons"][0]["episodes"]
+    url = ca.post(f"/api/vod/episodes/{eps[0]['id']}/play").json()["url"]
+    assert cb.get(url, headers={"Range": "bytes=0-9"}).status_code == 206
+
+    # Access step across instances: play on A, sponsor page on B, confirm on A.
+    cid = ca.post(f"/api/vod/episodes/{eps[1]['id']}/play").json()["challenge_id"]
+    assert ca.post(f"/api/vod/access/{cid}/confirm", json={"proof": None}).status_code == 409
+    opened = cb.post(f"/api/vod/access/{cid}/opened", json={}).json()
+    proof = opened["proof"]
+    clock.advance(6)
+    again = cb.post(f"/api/vod/access/{cid}/opened", json={"proof": proof}).json()  # reload keeps the timer
+    assert again["remaining_seconds"] == pytest.approx(4)
+    r = ca.post(f"/api/vod/access/{cid}/confirm", json={"proof": proof})
+    assert r.status_code == 409 and r.json()["remaining_seconds"] == pytest.approx(4)
+    clock.advance(4)
+    assert ca.post(f"/api/vod/access/{cid}/confirm", json={"proof": proof}).json()["status"] == "ok"
+
+    # Forged values are refused.
+    other = ca.post(f"/api/vod/episodes/{eps[1]['id']}/play").json()["challenge_id"]
+    clock.advance(1)
+    assert ca.post(f"/api/vod/access/{other}/confirm", json={"proof": proof}).status_code == 409  # proof of another step
+    assert ca.post("/api/vod/access/abc.def/confirm", json={}).status_code == 404
+    clock.advance(3601)
+    assert ca.post(f"/api/vod/access/{cid}/confirm", json={"proof": proof}).status_code == 404  # expired
+
+    # Admin is read-only.
+    assert ca.get("/api/admin/vod", headers=ADMIN).json()["read_only"] is True
+    assert ca.post("/api/admin/vod/kill-switch", json={"on": True}, headers=ADMIN).status_code == 409
+    assert ca.post("/api/admin/vod/revoke-links", headers=ADMIN).status_code == 409
+    a.store.close()
+    b.store.close()
+
+
+def test_sealed_values():
+    s = TokenSigner(b"k" * 32)
+    v = s.seal("c", "show.ep", 123.9)
+    assert s.unseal(v, "c", 2) == ["show.ep", "123"]
+    assert s.unseal(v, "o", 2) is None
+    assert TokenSigner(b"x" * 32).unseal(v, "c", 2) is None
+    assert s.unseal("garbage", "c", 2) is None

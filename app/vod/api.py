@@ -10,7 +10,7 @@ import logging
 import secrets
 from collections.abc import Callable
 
-from fastapi import APIRouter, Header, HTTPException, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel
 
@@ -18,7 +18,7 @@ from app.config import PROJECT_ROOT, Settings
 from app.media_response import RangeNotSatisfiable, parse_range
 from app.vod.models import CatalogResponse, PlayResponse, ShowDetail, VodStatus
 from app.vod.providers.base import MediaUnavailable, ProviderRateLimited, VodProviderError
-from app.vod.service import AccessPending, VodNotFound, VodService
+from app.vod.service import AccessPending, ReadOnly, VodNotFound, VodService
 
 log = logging.getLogger("rktv.vod.api")
 STATIC_DIR = PROJECT_ROOT / "static"
@@ -37,8 +37,23 @@ class SyncRequest(BaseModel):
     provider_id: str | None = None
 
 
+class AccessProof(BaseModel):
+    proof: str | None = None
+
+
+READ_ONLY = "Read-only on this host (Vercel): change config/vod.json or the environment and redeploy"
+
+
 def build_vod_router(settings: Settings, get_service: Callable[[Request], VodService | None]) -> APIRouter:
-    router = APIRouter()
+    async def refresh(request: Request) -> None:
+        svc = get_service(request)
+        if svc is not None:
+            try:
+                await svc.ensure_fresh()
+            except Exception:  # serve what we have; the sync logs its own errors
+                log.exception("VOD refresh failed")
+
+    router = APIRouter(dependencies=[Depends(refresh)])
 
     def service(request: Request) -> VodService:
         svc = get_service(request)
@@ -77,16 +92,17 @@ def build_vod_router(settings: Settings, get_service: Callable[[Request], VodSer
         return JSONResponse(result.model_dump(), headers=NO_STORE)
 
     @router.post("/api/vod/access/{challenge_id}/opened")
-    async def access_opened(challenge_id: str, request: Request):
+    async def access_opened(challenge_id: str, request: Request, body: AccessProof | None = None):
         try:
-            return JSONResponse(await service(request).challenge_opened(challenge_id), headers=NO_STORE)
+            return JSONResponse(await service(request).challenge_opened(challenge_id, body.proof if body else None),
+                                headers=NO_STORE)
         except VodNotFound:
             raise HTTPException(404, "This link has expired") from None
 
     @router.post("/api/vod/access/{challenge_id}/confirm", response_model=PlayResponse)
-    async def access_confirm(challenge_id: str, request: Request):
+    async def access_confirm(challenge_id: str, request: Request, body: AccessProof | None = None):
         try:
-            result = await service(request).confirm(challenge_id)
+            result = await service(request).confirm(challenge_id, body.proof if body else None)
         except VodNotFound:
             raise HTTPException(404, "This step has expired, start the episode again") from None
         except AccessPending as exc:
@@ -123,7 +139,7 @@ def build_vod_router(settings: Settings, get_service: Callable[[Request], VodSer
             log.warning("media episode=%s error=%s", ep.id if ep else "?", exc)
             raise HTTPException(503, "The video source isn't reachable right now", headers={"Retry-After": "3"}) from None
         headers = {"accept-ranges": "bytes", "cache-control": "private, no-store", "content-type": info.mime_type}
-        max_chunk = settings.max_range_chunk_mb * 1024 * 1024
+        max_chunk = (settings.serverless_range_mb if settings.serverless else settings.max_range_chunk_mb) * 1024 * 1024
         try:
             byte_range = parse_range(request.headers.get("range"), info.size, max_chunk)
         except RangeNotSatisfiable:
@@ -173,22 +189,33 @@ def build_vod_router(settings: Settings, get_service: Callable[[Request], VodSer
             svc.set_status(kind, item_id, body.status, actor)
         except VodNotFound:
             raise HTTPException(404, "Unknown item") from None
+        except ReadOnly:
+            raise HTTPException(409, READ_ONLY) from None
         return {"ok": True}
 
     @router.post("/api/admin/vod/kill-switch")
     async def admin_kill(body: KillSwitch, request: Request, x_admin_token: str | None = Header(default=None)):
         svc, actor = admin(request, x_admin_token)
-        svc.set_kill_switch(body.on, actor)
+        try:
+            svc.set_kill_switch(body.on, actor)
+        except ReadOnly:
+            raise HTTPException(409, READ_ONLY) from None
         return {"ok": True, "enabled": svc.enabled}
 
     @router.post("/api/admin/vod/revoke-links")
     async def admin_revoke(request: Request, x_admin_token: str | None = Header(default=None)):
         svc, actor = admin(request, x_admin_token)
-        return {"ok": True, "epoch": svc.revoke_links(actor)}
+        try:
+            return {"ok": True, "epoch": svc.revoke_links(actor)}
+        except ReadOnly:
+            raise HTTPException(409, READ_ONLY) from None
 
     @router.post("/api/admin/vod/sync")
     async def admin_sync(body: SyncRequest, request: Request, x_admin_token: str | None = Header(default=None)):
         svc, actor = admin(request, x_admin_token)
-        return {"ok": True, "results": await svc.sync_now(body.provider_id, actor)}
+        try:
+            return {"ok": True, "results": await svc.sync_now(body.provider_id, actor)}
+        except ReadOnly:
+            raise HTTPException(409, READ_ONLY) from None
 
     return router

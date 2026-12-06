@@ -1,12 +1,19 @@
 """VodService: the catalog, playback, access steps and admin actions.
 
 Glue between the store, the providers, the sync pipeline and the HTTP API.
+
+Serverless mode (Vercel) is *stateless*: each instance keeps its own catalog
+in a temp-folder database, refreshed on demand; access steps are signed values
+instead of database rows; admin actions are read-only, because a change on
+one instance would not reach the others.
 """
 
 from __future__ import annotations
 
 import asyncio
 import contextlib
+import hashlib
+import hmac
 import logging
 import secrets
 import time
@@ -39,6 +46,13 @@ class VodNotFound(Exception):
     pass
 
 
+class ReadOnly(Exception):
+    """Admin changes are not possible in serverless mode."""
+
+
+CHALLENGE_TTL = 3600
+
+
 class AccessPending(Exception):
     def __init__(self, remaining: float) -> None:
         super().__init__(f"access step not completed ({remaining:.0f}s left)")
@@ -54,7 +68,18 @@ class VodService:
         self.providers = providers
         self.clock = clock
         self.sync = SyncService(store, providers, clock)
+        self.stateless = settings.serverless
+        self._refresh_lock = asyncio.Lock()
+        self._last_refresh: float | None = None
         secret = settings.vod_secret.get_secret_value().encode()
+        if not secret and self.stateless:
+            # Every instance must sign the same way: derive the key from a secret Vercel already has.
+            base = (settings.telegram_session_string.get_secret_value()
+                    or settings.admin_token.get_secret_value()).encode()
+            if base:
+                secret = hmac.new(base, b"rktv-vod-link-signing", hashlib.sha256).hexdigest().encode()
+            else:
+                log.warning("No RKTV_VOD_SECRET on a serverless host: links only work on the instance that made them")
         if not secret:  # generated once and kept in the database, so links survive restarts
             stored = store.get_setting("token_secret")
             if stored is None:
@@ -101,6 +126,19 @@ class VodService:
             with contextlib.suppress(Exception):
                 await prov.aclose()
         self.store.close()
+
+    async def ensure_fresh(self) -> None:
+        """Serverless: sync on the first request of an instance, then every sync interval."""
+        if not self.stateless:
+            return
+        interval = self.config.sync_interval_minutes * 60
+        if self._last_refresh is not None and self.clock() - self._last_refresh < interval:
+            return
+        async with self._refresh_lock:
+            if self._last_refresh is not None and self.clock() - self._last_refresh < interval:
+                return
+            await self.sync.sync()
+            self._last_refresh = self.clock()
 
     # ------------------------------------------------------------ state
     @property
@@ -182,7 +220,8 @@ class VodService:
     async def play(self, episode_id: str) -> PlayResponse:
         ep, show, prov = self._resolve(episode_id)
         if ep.interactive:
-            cid = self.store.create_challenge(ep.id, self.clock())
+            cid = (self.signer.seal("c", ep.id, self.clock()) if self.stateless
+                   else self.store.create_challenge(ep.id, self.clock()))
             step = await prov.access_step(ep, cid)
             if step is not None:
                 return PlayResponse(status="access_required", episode=self._episode_view(ep), show_id=show.id,
@@ -190,29 +229,49 @@ class VodService:
                                     challenge_id=cid, access=step)
         return self._granted(ep, show)
 
-    async def challenge_opened(self, challenge_id: str) -> dict:
+    def _challenge(self, challenge_id: str, proof: str | None) -> dict | None:
+        """The challenge record: a database row, or (serverless) rebuilt from signed values."""
+        if not self.stateless:
+            return self.store.challenge(challenge_id)
+        fields = self.signer.unseal(challenge_id, "c", 2)
+        if fields is None:
+            return None
+        opened = None
+        if proof:
+            pf = self.signer.unseal(proof, "o", 2)
+            if pf is not None and pf[0] == challenge_id:
+                opened = float(pf[1])
+        return {"id": challenge_id, "episode_id": fields[0], "created_at": float(fields[1]),
+                "opened_at": opened, "verified_at": None}
+
+    async def challenge_opened(self, challenge_id: str, proof: str | None = None) -> dict:
         """The viewer opened the sponsor page (served by this app, for providers that use it)."""
-        ch = self.store.challenge(challenge_id)
-        if ch is None or ch["verified_at"]:
+        ch = self._challenge(challenge_id, proof)
+        if ch is None or ch["verified_at"] or self.clock() - ch["created_at"] > CHALLENGE_TTL:
             raise VodNotFound(challenge_id)
         ep, show, prov = self._resolve(ch["episode_id"])
         step = await prov.access_step(ep, challenge_id)
-        self.store.mark_challenge(challenge_id, "opened_at", self.clock())
-        opened = self.store.challenge(challenge_id)["opened_at"]
+        if self.stateless:  # the first opening counts, like COALESCE in the database
+            opened = ch["opened_at"] if ch["opened_at"] is not None else float(int(self.clock()))
+        else:
+            self.store.mark_challenge(challenge_id, "opened_at", self.clock())
+            opened = self.store.challenge(challenge_id)["opened_at"]
         wait = step.min_wait_seconds if step else 0
         return {"wait_seconds": wait, "remaining_seconds": max(0.0, opened + wait - self.clock()),
-                "show_title": show.title, "episode": ep.number, "season": ep.season}
+                "show_title": show.title, "episode": ep.number, "season": ep.season,
+                "proof": self.signer.seal("o", challenge_id, opened)}
 
-    async def confirm(self, challenge_id: str) -> PlayResponse:
-        ch = self.store.challenge(challenge_id)
-        if ch is None or ch["verified_at"] or self.clock() - ch["created_at"] > 3600:
+    async def confirm(self, challenge_id: str, proof: str | None = None) -> PlayResponse:
+        ch = self._challenge(challenge_id, proof)
+        if ch is None or ch["verified_at"] or self.clock() - ch["created_at"] > CHALLENGE_TTL:
             raise VodNotFound(challenge_id)
         ep, show, prov = self._resolve(ch["episode_id"])
         if not await prov.verify_access(ep, ch):
             step = await prov.access_step(ep, challenge_id)
             waited = self.clock() - ch["opened_at"] if ch["opened_at"] else 0
             raise AccessPending(max(0.0, (step.min_wait_seconds if step else 0) - waited))
-        self.store.mark_challenge(challenge_id, "verified_at", self.clock())
+        if not self.stateless:  # single use (serverless: the step simply expires after an hour)
+            self.store.mark_challenge(challenge_id, "verified_at", self.clock())
         return self._granted(ep, show)
 
     def episode_for_token(self, token: str) -> tuple[StoredEpisode, VodProvider]:
@@ -241,6 +300,10 @@ class VodService:
         return result
 
     # ------------------------------------------------------------ admin
+    def _writable(self) -> None:
+        if self.stateless:
+            raise ReadOnly()
+
     def overview(self) -> dict:
         now = self.clock()
         providers = []
@@ -263,27 +326,31 @@ class VodService:
                               "status": e.status, "available": e.available, "interactive": e.interactive,
                               "expires_at": e.expires_at, "playable": e.playable(now)} for e in eps],
             })
-        return {"enabled": self.enabled, "config_enabled": self.config.enabled,
+        return {"enabled": self.enabled, "config_enabled": self.config.enabled, "read_only": self.stateless,
                 "kill_switch": self.store.get_setting("kill_switch", "off") == "on", "token_epoch": self.epoch,
                 "providers": providers, "shows": shows, "audit": self.store.audit_log(50)}
 
     def set_status(self, kind: str, item_id: str, status: str, actor: str) -> None:
+        self._writable()
         table = {"show": "shows", "episode": "episodes"}.get(kind)
         if table is None or not self.store.set_status(table, item_id, status):
             raise VodNotFound(item_id)
         self.store.audit(actor, f"{kind}.{status}", item_id)
 
     def set_kill_switch(self, on: bool, actor: str) -> None:
+        self._writable()
         self.store.set_setting("kill_switch", "on" if on else "off")
         self.store.audit(actor, "kill_switch.on" if on else "kill_switch.off")
 
     def revoke_links(self, actor: str) -> int:
+        self._writable()
         epoch = self.epoch + 1
         self.store.set_setting("token_epoch", str(epoch))
         self.store.audit(actor, "links.revoke_all", detail=f"epoch={epoch}")
         return epoch
 
     async def sync_now(self, provider_id: str | None, actor: str) -> list[dict]:
+        self._writable()
         results = await self.sync.sync(provider_id, force=True)
         self.store.audit(actor, "sync.manual", provider_id or "*",
                          "; ".join(f"{r.provider_id}={r.status}" for r in results))

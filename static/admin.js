@@ -4,6 +4,7 @@
   const $ = (id) => document.getElementById(id);
   const KEY = "rktv-admin-token";
   let token = sessionStorage.getItem(KEY) || "";
+  let readOnly = false;
 
   const el = (tag, cls, text) => {
     const n = document.createElement(tag);
@@ -62,6 +63,7 @@
         load();
       } catch (e) { message(e.message, "error"); }
     };
+    if (readOnly) return box;
     if (item.status !== "active") {
       const b = el("button", "mini", "החזרה"); b.type = "button"; b.onclick = set("active"); box.append(b);
     }
@@ -79,6 +81,10 @@
   function chip(text, kind) { return el("span", `chip chip-${kind}`, text); }
 
   function render(data) {
+    document.querySelectorAll("#kill, #revoke, #syncAll").forEach((b) => { b.hidden = !!data.read_only; });
+    if (data.read_only) {
+      message("תצוגה בלבד באתר הזה (Vercel): כדי לשנות, ערכו את config/vod.json ופרסמו מחדש.");
+    }
     $("stateChip").replaceWith(Object.assign(
       chip(data.enabled ? "הספרייה פעילה" : "הספרייה כבויה", data.enabled ? "ok" : "off"), { id: "stateChip" }));
     $("kill").textContent = data.kill_switch ? "הפעלת הספרייה מחדש" : "כיבוי הספרייה (מתג חירום)";
@@ -99,7 +105,7 @@
       if (st.last_error) sync.append(el("div", "muted", st.last_error));
       if (st.stats && st.stats.shows !== undefined) sync.append(el("div", "muted", `${st.stats.shows} סדרות · ${st.stats.episodes} פרקים`));
       const act = el("td");
-      if (p.running) {
+      if (p.running && !data.read_only) {
         const b = el("button", "mini", "סנכרון");
         b.type = "button";
         b.onclick = () => sync1(p.id);
@@ -158,6 +164,7 @@
       const data = await call("GET", "/api/admin/vod");
       $("panel").hidden = false;
       $("logout").hidden = false;
+      readOnly = !!data.read_only;
       render(data);
     } catch (e) {
       $("panel").hidden = true;
