@@ -28,6 +28,17 @@ BLOCK = 512 * 1024  # Telegram's largest download request; ranges are aligned to
 MESSAGE_TTL = 30 * 60  # re-read the message after this long (file references expire)
 
 
+_SHARED: "TelegramStreamer | None" = None
+
+
+def shared_streamer(settings: Settings, catalog: Catalog) -> "TelegramStreamer":
+    """One streamer (one Telegram connection) per process, for the live channel and VOD."""
+    global _SHARED
+    if _SHARED is None:
+        _SHARED = TelegramStreamer(settings, catalog)
+    return _SHARED
+
+
 class TelegramStreamer:
     def __init__(self, settings: Settings, catalog: Catalog) -> None:
         self.settings = settings

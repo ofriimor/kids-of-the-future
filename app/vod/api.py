@@ -25,6 +25,13 @@ STATIC_DIR = PROJECT_ROOT / "static"
 NO_STORE = {"cache-control": "no-store"}
 
 
+async def _prepend(first: bytes, rest):
+    if first:
+        yield first
+    async for chunk in rest:
+        yield chunk
+
+
 class StatusChange(BaseModel):
     status: str
 
@@ -149,8 +156,22 @@ def build_vod_router(settings: Settings, get_service: Callable[[Request], VodSer
             return Response(status_code=200, headers={**headers, "content-length": str(info.size)})
         start, end = byte_range or (0, info.size - 1)
         end = min(end, start + max_chunk - 1)
+        # Fetch the first chunk before answering, so a source failure still gets a proper status.
+        body = svc.open_range(ep, prov, start, end)
+        try:
+            first = await body.__anext__()
+        except StopAsyncIteration:
+            first = b""
+        except MediaUnavailable:
+            raise HTTPException(410, "This episode is no longer available") from None
+        except ProviderRateLimited as exc:
+            raise HTTPException(503, "Busy, try again shortly",
+                                headers={"Retry-After": str(int(exc.seconds) + 1)}) from None
+        except VodProviderError as exc:
+            log.warning("media episode=%s error=%s", ep.id, exc)
+            raise HTTPException(503, "The video source isn't reachable right now", headers={"Retry-After": "3"}) from None
         headers.update({"content-range": f"bytes {start}-{end}/{info.size}", "content-length": str(end - start + 1)})
-        return StreamingResponse(svc.open_range(ep, prov, start, end), status_code=206, headers=headers)
+        return StreamingResponse(_prepend(first, body), status_code=206, headers=headers)
 
     # ------------------------------------------------------------ pages
     @router.get("/vod/sponsor/{challenge_id}", include_in_schema=False)

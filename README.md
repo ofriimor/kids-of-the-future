@@ -333,6 +333,7 @@ nothing about a particular service is hard-coded:
 
 | type | what it reads | options |
 | --- | --- | --- |
+| `channel_catalog` | the live channel's own series (`config/catalog.json`), streamed from Telegram like the live channel | `path` |
 | `mock` | generated sample series (FFmpeg), with a sample sponsor step | `interactive_every`, `sponsor_seconds`, `expiring_hours`, `shows` |
 | `local_folder` | your own video files | `root` (default `media-library`) |
 | `telegram_channel` | posts in a Telegram channel **you own or administer** | `channel`, `show_from` (`hashtag`/`caption`), `show_titles`, `max_messages` |
