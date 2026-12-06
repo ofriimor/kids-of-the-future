@@ -6,6 +6,7 @@ httpx>=0.27            # AuthorizedHttpProvider + FastAPI TestClient
 imageio-ffmpeg>=0.5    # bundles an FFmpeg binary for the DemoProvider (Windows/macOS/Linux)
 python-dotenv>=1.0     # loads a local .env file
 telethon>=1.36         # Telegram provider (user-account client API)
+cryptg>=0.4            # fast encryption for Telethon (pure Python is too slow to stream video)
 
 # Tests
 pytest>=8.0
