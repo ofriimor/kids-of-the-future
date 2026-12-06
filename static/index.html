@@ -17,10 +17,18 @@
     <h1 class="logo">
       <img src="/static/logo.png" alt="הילדים של העתיד, המקום האמיתי" width="720" height="652">
     </h1>
+    <nav class="mode-switch" id="modeSwitch" aria-label="מה לראות" hidden>
+      <button type="button" class="mode-button" data-mode="live" aria-pressed="true">
+        <span class="mode-dot" aria-hidden="true"></span>שידור חי
+      </button>
+      <button type="button" class="mode-button" data-mode="vod" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M10 9l5 2.5-5 2.5z"/><path d="M8 20h8"/></svg>סדרות לפי בחירה
+      </button>
+    </nav>
     <div class="masthead-clock" id="clock" aria-label="השעה עכשיו" dir="ltr">--:--</div>
   </header>
 
-  <main class="stage">
+  <main class="stage" id="stage">
     <section class="tv" aria-label="מסך הטלוויזיה">
       <div class="antenna" aria-hidden="true"><span></span><span></span></div>
       <div class="tv-case">
@@ -66,6 +74,37 @@
               <span class="bumper-show" id="bumperShow"></span>
             </div>
             <div class="spinner" id="spinner" hidden aria-hidden="true"></div>
+
+            <!-- VOD overlays (only in "סדרות" mode) -->
+            <div class="vod-badge vod-only" aria-hidden="true">לפי בחירה</div>
+            <div class="panel vod-idle vod-only" id="vodIdle">
+              <p class="panel-title">מה נראה היום?</p>
+              <p class="panel-sub">בחרו סדרה ופרק מהספרייה, והם יתחילו כאן על המסך.</p>
+            </div>
+            <div class="panel vod-access" id="vodAccess" role="dialog" aria-modal="false" aria-labelledby="vodAccessTitle" hidden>
+              <p class="vod-access-kicker" id="vodAccessShow"></p>
+              <p class="panel-title" id="vodAccessTitle">הודעת חסות</p>
+              <p class="panel-sub vod-access-message" id="vodAccessMessage"></p>
+              <div class="vod-access-actions">
+                <a class="pill-button pill-green" id="vodAccessOpen" href="#" target="_blank" rel="noopener noreferrer"></a>
+                <button type="button" class="pill-button" id="vodAccessDone" disabled>לצפייה בפרק</button>
+              </div>
+              <p class="vod-access-status" id="vodAccessStatus" aria-live="polite"></p>
+              <button type="button" class="link-button" id="vodAccessCancel">ביטול</button>
+            </div>
+            <div class="panel vod-next" id="vodNext" hidden>
+              <p class="panel-title" id="vodNextTitle">הפרק הבא</p>
+              <p class="panel-sub" id="vodNextSub"></p>
+              <div class="vod-access-actions">
+                <button type="button" class="pill-button pill-green" id="vodNextPlay">לנגן עכשיו</button>
+                <button type="button" class="pill-button" id="vodNextCancel">לא עכשיו</button>
+              </div>
+            </div>
+            <div class="panel vod-error" id="vodError" role="alert" hidden>
+              <p class="panel-title" id="vodErrorTitle">אופס</p>
+              <p class="panel-sub" id="vodErrorSub"></p>
+              <button type="button" class="pill-button pill-green" id="vodErrorRetry">לנסות שוב</button>
+            </div>
           </div>
         </div>
 
@@ -88,13 +127,36 @@
       </div>
       <div class="tv-feet" aria-hidden="true"><span></span><span></span></div>
 
-      <div class="on-air-strip" aria-live="polite">
+      <div class="vod-bar vod-only" id="vodBar">
+        <div class="vod-now">
+          <p class="vod-now-show" id="vodNowShow">עוד לא נבחר פרק</p>
+          <p class="vod-now-meta" id="vodNowMeta"></p>
+        </div>
+        <div class="transport">
+          <button type="button" class="knob-button" id="vodBack" aria-label="10 שניות אחורה" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a7 7 0 1 1-7 7"/><path d="M12 2v6l-4-3z" class="fill"/><text x="12" y="15.5" class="knob-num">10</text></svg>
+          </button>
+          <button type="button" class="knob-button knob-big" id="vodPlay" aria-label="ניגון" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path class="icon-play fill" d="M8 5l11 7-11 7z"/><path class="icon-pause fill" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+          </button>
+          <button type="button" class="knob-button" id="vodForward" aria-label="10 שניות קדימה" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a7 7 0 1 0 7 7"/><path d="M12 2v6l4-3z" class="fill"/><text x="12" y="15.5" class="knob-num">10</text></svg>
+          </button>
+          <div class="seek">
+            <input type="range" id="vodSeek" min="0" max="1000" value="0" step="1" aria-label="מיקום בפרק" disabled>
+            <p class="seek-times"><span dir="ltr" id="vodTime">0:00</span><span dir="ltr" id="vodDuration">0:00</span></p>
+          </div>
+          <button type="button" class="pill-button pill-small" id="vodNextButton" hidden>הפרק הבא ‹</button>
+        </div>
+      </div>
+
+      <div class="on-air-strip live-only" aria-live="polite">
         <p class="strip-now"><span class="strip-label">עכשיו בשידור:</span> <span id="stripNow">מתחברים לשידור…</span></p>
         <p class="strip-next"><span class="strip-label">מיד אחר כך:</span> <span id="stripNext">עוד רגע</span></p>
       </div>
     </section>
 
-    <aside class="guide" aria-label="לוח שידורים">
+    <aside class="guide live-only" aria-label="לוח שידורים">
       <section class="now" aria-live="polite">
         <h2 class="guide-heading">הפרק עכשיו</h2>
         <p class="now-show" id="nowShow">מתחברים לשידור…</p>
@@ -124,6 +186,39 @@
         <ol class="schedule-list" id="scheduleList"></ol>
       </section>
     </aside>
+    <aside class="library vod-only" id="library" aria-label="ספריית הסדרות">
+      <div class="library-view" id="libraryList">
+        <div class="library-head">
+          <h2 class="library-title">הספרייה</h2>
+          <label class="search">
+            <span class="visually-hidden">חיפוש סדרה</span>
+            <input type="search" id="librarySearch" placeholder="חיפוש סדרה…" autocomplete="off">
+          </label>
+        </div>
+        <section class="continue" id="continueBox" hidden>
+          <h3 class="guide-heading">להמשיך לצפות</h3>
+          <button type="button" class="continue-card" id="continueCard"></button>
+        </section>
+        <p class="library-state" id="libraryState" aria-live="polite">טוענים את הספרייה…</p>
+        <ul class="show-grid" id="showGrid"></ul>
+      </div>
+
+      <div class="library-view" id="libraryShow" hidden>
+        <button type="button" class="back-button" id="libraryBack">
+          <span aria-hidden="true">→</span> כל הסדרות
+        </button>
+        <header class="show-head">
+          <div class="show-poster" id="showPoster" aria-hidden="true"></div>
+          <div>
+            <h2 class="show-title" id="showTitle"></h2>
+            <p class="show-meta" id="showMeta"></p>
+          </div>
+        </header>
+        <p class="show-desc" id="showDesc"></p>
+        <div class="season-tabs" id="seasonTabs" role="tablist" aria-label="עונות"></div>
+        <ol class="episode-list" id="episodeList"></ol>
+      </div>
+    </aside>
   </main>
 
   <footer class="footer">
@@ -131,5 +226,6 @@
   </footer>
 
   <script src="/static/player.js" defer></script>
+  <script src="/static/vod.js" defer></script>
 </body>
 </html>

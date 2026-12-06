@@ -92,6 +92,14 @@ class Settings(BaseModel):
     telegram_transcode: bool = True  # allow re-encoding to H.264/AAC if the codec isn't browser-safe
     discovery_timeout_seconds: float = Field(300.0, gt=0)
 
+    # --- video on demand (see config/vod.json) -----------------------------------------
+    vod_enabled: bool = True
+    vod_config: Path = PROJECT_ROOT / "config" / "vod.json"
+    vod_db: Path = PROJECT_ROOT / "data" / "vod.sqlite3"  # git-ignored
+    # Signs playback links. Empty = a random secret kept in the VOD database.
+    vod_secret: SecretStr = SecretStr("")
+    vod_link_ttl_minutes: float = Field(360, gt=0, le=7 * 24 * 60)
+
     # --- admin ---------------------------------------------------------------------
     # Empty token = POST /api/channel/restart is disabled.
     admin_token: SecretStr = SecretStr("")

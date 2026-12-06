@@ -85,7 +85,7 @@ class SecurityHeadersMiddleware:
                     (b"referrer-policy", b"no-referrer"),
                     (b"x-frame-options", b"DENY"),
                 ]
-                if path == "/" or path.startswith("/static"):
+                if not path.startswith("/api/"):
                     headers.append((b"content-security-policy", CSP.encode()))
                 message["headers"] = headers
             await send(message)
@@ -136,6 +136,7 @@ def create_app(
     provider: ContentProvider | None = None,
     clock: Callable[[], float] = time.time,
     run_loop: bool = True,
+    vod=None,
 ) -> FastAPI:
     settings = settings or load_settings()
 
@@ -146,6 +147,12 @@ def create_app(
         channel = ChannelService(settings, prov, clock)
         app.state.channel = channel
         await channel.start(run_loop=run_loop)
+        from app.vod.service import VodService
+
+        app.state.vod = VodService.build(settings) if vod is None else vod
+        if app.state.vod is not None:
+            await app.state.vod.start(run_sync=run_loop)
+            log.info("VOD library on (%d provider(s))", len(app.state.vod.providers))
         log.info("Retro Kids TV is on air (provider=%s, workspace=%s)", prov.name, settings.workspace_dir)
         font = find_bn_oria("regular")
         if font:
@@ -155,6 +162,8 @@ def create_app(
         try:
             yield
         finally:
+            if app.state.vod is not None:
+                await app.state.vod.stop()
             await channel.stop()
             log.info("Channel stopped; temporary files cleaned up")
 
@@ -163,6 +172,10 @@ def create_app(
 
     def channel_of(request: Request) -> ChannelService:
         return request.app.state.channel
+
+    from app.vod.api import build_vod_router
+
+    app.include_router(build_vod_router(settings, lambda request: getattr(request.app.state, "vod", None)))
 
     # ------------------------------------------------------------ API
     @app.get("/health", response_model=HealthResponse)

@@ -63,6 +63,10 @@ def create_serverless_app(
 
     app = FastAPI(title="Retro Kids TV", version="2.0.0")
     install_common(app)
+    from app.vod.api import build_vod_router
+
+    # VOD needs a database and a sync process: off in serverless mode.
+    app.include_router(build_vod_router(settings, lambda request: None))
 
     # ------------------------------------------------------------ timetable
     def status() -> tuple[str, str | None]:
