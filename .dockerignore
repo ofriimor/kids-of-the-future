@@ -1,0 +1,16 @@
+.git
+.venv
+venv
+.env
+env.txt
+.telegram
+*.session
+*.session-journal
+*.mp4
+*.part
+*.raw
+__pycache__
+.pytest_cache
+tests
+docs
+.vscode

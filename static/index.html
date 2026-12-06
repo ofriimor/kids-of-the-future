@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#fff8ec">
+  <title>הילדים של העתיד - שידור חי</title>
+  <link rel="icon" href="/static/favicon.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Secular+One&display=swap">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="masthead">
+    <h1 class="logo">
+      <img src="/static/logo.png" alt="הילדים של העתיד, המקום האמיתי" width="720" height="652">
+    </h1>
+    <div class="masthead-clock" id="clock" aria-label="השעה עכשיו" dir="ltr">--:--</div>
+  </header>
+
+  <main class="stage">
+    <section class="tv" aria-label="מסך הטלוויזיה">
+      <div class="antenna" aria-hidden="true"><span></span><span></span></div>
+      <div class="tv-case">
+        <div class="screen-bezel">
+          <div class="screen" id="screen">
+            <video id="video" playsinline preload="auto" disablepictureinpicture></video>
+            <canvas class="noise" id="noise" width="160" height="90" aria-hidden="true"></canvas>
+
+            <img class="bug" src="/static/logo.png" alt="" aria-hidden="true">
+            <div class="live" id="liveBadge" data-status="standby">
+              <span class="live-dot" aria-hidden="true"></span>
+              <span id="liveText">רגע…</span>
+            </div>
+
+            <div class="panel standby" id="standby" hidden>
+              <div class="bars" aria-hidden="true">
+                <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+              </div>
+              <p class="panel-title" id="standbyTitle">מיד מתחילים…</p>
+              <p class="panel-sub" id="standbySub">מכינים את הפרק לשידור</p>
+            </div>
+
+            <div class="panel intermission" id="intermission" hidden>
+              <p class="panel-title">עוד רגע ממשיכים</p>
+              <p class="panel-sub" id="intermissionNext"></p>
+            </div>
+
+            <div class="panel signal" id="signalLost" role="alert" hidden>
+              <p class="panel-title">אין קליטה</p>
+              <p class="panel-sub">השרת לא עונה. מנסים להתחבר שוב…</p>
+            </div>
+
+            <div class="panel start" id="startOverlay" hidden>
+              <button class="start-button" id="startButton" type="button">
+                <span class="start-icon" aria-hidden="true">▶</span>
+                <span>התחילו לצפות</span>
+              </button>
+              <p class="panel-sub">הדפדפן חסם ניגון עם קול. לחיצה אחת ואתם בשידור.</p>
+            </div>
+
+            <div class="bumper" id="bumper" aria-hidden="true">
+              <span class="bumper-label">עכשיו</span>
+              <span class="bumper-show" id="bumperShow"></span>
+            </div>
+            <div class="spinner" id="spinner" hidden aria-hidden="true"></div>
+          </div>
+        </div>
+
+        <div class="tv-controls">
+          <div class="power-led" id="powerLed" aria-hidden="true"></div>
+          <div class="speaker" aria-hidden="true"></div>
+          <div class="control-group">
+            <button class="knob-button" id="muteButton" type="button" aria-pressed="false" aria-label="השתקה">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="sound-waves" d="M16 8a5 5 0 0 1 0 8 M18.5 5.5a8.5 8.5 0 0 1 0 13"/><path class="mute-cross" d="M16 9l6 6 M22 9l-6 6"/></svg>
+            </button>
+            <label class="volume">
+              <span class="visually-hidden">עוצמת קול</span>
+              <input type="range" id="volume" min="0" max="100" value="80">
+            </label>
+            <button class="knob-button" id="fullscreenButton" type="button" aria-label="מסך מלא">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="tv-feet" aria-hidden="true"><span></span><span></span></div>
+
+      <div class="on-air-strip" aria-live="polite">
+        <p class="strip-now"><span class="strip-label">עכשיו בשידור:</span> <span id="stripNow">מתחברים לשידור…</span></p>
+        <p class="strip-next"><span class="strip-label">מיד אחר כך:</span> <span id="stripNext">עוד רגע</span></p>
+      </div>
+    </section>
+
+    <aside class="guide" aria-label="לוח שידורים">
+      <section class="now" aria-live="polite">
+        <h2 class="guide-heading">הפרק עכשיו</h2>
+        <p class="now-show" id="nowShow">מתחברים לשידור…</p>
+        <p class="now-meta" id="nowMeta"></p>
+        <div class="progress" role="progressbar" aria-label="התקדמות הפרק" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <p class="progress-times">
+          <span dir="ltr" id="elapsed">0:00</span>
+          <span>מתוך</span>
+          <span dir="ltr" id="duration">0:00</span>
+        </p>
+      </section>
+
+      <section class="next">
+        <h2 class="guide-heading">הבא בתור</h2>
+        <p class="next-show" id="nextShow">אין עדיין</p>
+        <p class="next-meta">
+          <span id="nextMeta"></span>
+          <span class="next-countdown" id="nextCountdown"></span>
+        </p>
+        <p class="next-ready" id="nextReady" data-ready="false"></p>
+      </section>
+
+      <section class="schedule">
+        <h2 class="guide-heading">בהמשך</h2>
+        <ol class="schedule-list" id="scheduleList"></ol>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="footer">
+    <p>הילדים של העתיד: ערוץ פרטי לצפייה אישית. הסרטונים נשמרים זמנית ונמחקים אחרי השידור.</p>
+  </footer>
+
+  <script src="/static/player.js" defer></script>
+</body>
+</html>

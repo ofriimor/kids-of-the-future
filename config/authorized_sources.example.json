@@ -1,0 +1,25 @@
+{
+  "_comment": "Copy to config/authorized_sources.json (git-ignored) and set RKTV_PROVIDER=http. Only list files you own or are licensed to use. HTTPS only; every host must appear in allowed_hosts.",
+  "allowed_hosts": [
+    "media.example.com"
+  ],
+  "shows": [
+    {
+      "id": "my-series",
+      "number": 17,
+      "title": "הסדרה שלי",
+      "description": "Content I have the rights to",
+      "color": "#27d3c3",
+      "episodes": [
+        {
+          "season": 1,
+          "episode": 1,
+          "title": "פרק הפתיחה",
+          "duration_seconds": 1320,
+          "url": "https://media.example.com/my-series/s01e01.mp4",
+          "license": "Owned by me / written permission from the rights holder"
+        }
+      ]
+    }
+  ]
+}
