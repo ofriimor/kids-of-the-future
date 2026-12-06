@@ -93,38 +93,9 @@ class SecurityHeadersMiddleware:
         await self.app(scope, receive, _send)
 
 
-def create_app(
-    settings: Settings | None = None,
-    provider: ContentProvider | None = None,
-    clock: Callable[[], float] = time.time,
-    run_loop: bool = True,
-) -> FastAPI:
-    settings = settings or load_settings()
-
-    @asynccontextmanager
-    async def lifespan(app: FastAPI):
-        logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-        prov = provider or build_provider(settings)
-        channel = ChannelService(settings, prov, clock)
-        app.state.channel = channel
-        await channel.start(run_loop=run_loop)
-        log.info("Retro Kids TV is on air (provider=%s, workspace=%s)", prov.name, settings.workspace_dir)
-        font = find_bn_oria("regular")
-        if font:
-            log.info("BN Oria font found: %s", font.name)
-        else:
-            log.warning("BN Oria font not found in static/fonts; the UI uses fallback fonts (see static/fonts/README.md)")
-        try:
-            yield
-        finally:
-            await channel.stop()
-            log.info("Channel stopped; temporary files cleaned up")
-
-    app = FastAPI(title="Retro Kids TV", version="1.0.0", lifespan=lifespan)
+def install_common(app: FastAPI) -> None:
+    """Middleware, error handlers, the page, fonts and static files (both modes)."""
     app.add_middleware(SecurityHeadersMiddleware)
-
-    def channel_of(request: Request) -> ChannelService:
-        return request.app.state.channel
 
     # ------------------------------------------------------------ errors
     @app.exception_handler(StarletteHTTPException)
@@ -158,6 +129,40 @@ def create_app(
         )
 
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+
+def create_app(
+    settings: Settings | None = None,
+    provider: ContentProvider | None = None,
+    clock: Callable[[], float] = time.time,
+    run_loop: bool = True,
+) -> FastAPI:
+    settings = settings or load_settings()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+        prov = provider or build_provider(settings)
+        channel = ChannelService(settings, prov, clock)
+        app.state.channel = channel
+        await channel.start(run_loop=run_loop)
+        log.info("Retro Kids TV is on air (provider=%s, workspace=%s)", prov.name, settings.workspace_dir)
+        font = find_bn_oria("regular")
+        if font:
+            log.info("BN Oria font found: %s", font.name)
+        else:
+            log.warning("BN Oria font not found in static/fonts; the UI uses fallback fonts (see static/fonts/README.md)")
+        try:
+            yield
+        finally:
+            await channel.stop()
+            log.info("Channel stopped; temporary files cleaned up")
+
+    app = FastAPI(title="Retro Kids TV", version="1.0.0", lifespan=lifespan)
+    install_common(app)
+
+    def channel_of(request: Request) -> ChannelService:
+        return request.app.state.channel
 
     # ------------------------------------------------------------ API
     @app.get("/health", response_model=HealthResponse)
@@ -257,4 +262,14 @@ def _error_name(code: int) -> str:
     }.get(code, "error")
 
 
-app = create_app()
+def default_app() -> FastAPI:
+    """The app uvicorn / Vercel load: serverless mode on Vercel, the full channel elsewhere."""
+    settings = load_settings()
+    if settings.serverless:
+        from app.serverless import create_serverless_app
+
+        return create_serverless_app(settings)
+    return create_app(settings)
+
+
+app = default_app()

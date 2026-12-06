@@ -201,6 +201,7 @@ class TelegramProvider(ContentProvider):
         self._last_command_at = 0.0
         self._shows: dict[str, Show] = {}
         self._refs: dict[str, int] = {}  # episode id -> message id to download from
+        self._videos: dict[str, VideoInfo] = {}  # episode id -> file metadata (for the Vercel catalog)
         self.last_report: DiscoveryReport | None = None
 
     # ----------------------------------------------------------- bot dialogue
@@ -315,10 +316,16 @@ class TelegramProvider(ContentProvider):
                 )
             )
             self._refs[ep_id] = m.id
+            self._videos[ep_id] = v
         self.last_report = report
         log.info("Series %s (%s): %d episode(s) on %d page(s); %d with estimated duration",
                  show.number, show.title, len(episodes), len(report.pages), report.estimated_duration)
         return episodes
+
+    def episode_ref(self, episode_id: str) -> tuple[int, VideoInfo] | None:
+        """(message id, file metadata) of a discovered episode, or None."""
+        msg_id, video = self._refs.get(episode_id), self._videos.get(episode_id)
+        return (msg_id, video) if msg_id is not None and video is not None else None
 
     async def fetch_episode(self, episode_id: str, destination: Path, *, max_bytes: int) -> None:
         show_id = episode_id.split(":", 1)[0]

@@ -29,6 +29,15 @@ class Settings(BaseModel):
     authorized_sources: Path = PROJECT_ROOT / "config" / "authorized_sources.json"
     ffmpeg_path: str = ""  # empty = use the ffmpeg bundled with imageio-ffmpeg
 
+    # --- serverless (Vercel) mode ------------------------------------------------
+    # No background process: the timetable is computed from the clock and the
+    # catalog file, and video ranges are streamed straight from Telegram.
+    # Turned on automatically on Vercel (which sets VERCEL=1).
+    serverless: bool = False
+    catalog_file: Path = PROJECT_ROOT / "config" / "catalog.json"
+    # Largest byte range one video response streams (the browser asks for the rest).
+    serverless_range_mb: int = Field(8, ge=1, le=64)
+
     # --- temporary storage ---------------------------------------------------
     workspace_dir: Path = Path(tempfile.gettempdir()) / "retro-kids-tv"
     max_file_size_mb: int = Field(500, ge=1, le=20_000)
@@ -113,5 +122,7 @@ def load_settings(**overrides) -> Settings:
         raw = os.environ.get(ENV_PREFIX + name.upper())
         if raw is not None and raw != "":
             values[name] = raw
+    if "serverless" not in values and os.environ.get("VERCEL"):
+        values["serverless"] = True
     values.update(overrides)
     return Settings(**values)
