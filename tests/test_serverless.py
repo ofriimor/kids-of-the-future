@@ -236,3 +236,13 @@ async def test_streamer_slices_aligned_blocks(settings, monkeypatch, start, end)
     body = b"".join([chunk async for chunk in await streamer.open_range(ep, start, end)])
     assert body == PAYLOAD[start : end + 1]
     assert client.offsets == [start - start % 1024]
+
+
+def test_season_picker_buttons_are_found_in_order():
+    from app.providers.telegram_parsing import BotMessage
+    from app.providers.telegram_provider import season_buttons
+
+    picker = BotMessage(id=1, text="בחר עונה", buttons=["עונה 2", "עונה 1", "עונה 3", "Go Back"])
+    menu = BotMessage(id=2, text="עונה 1", buttons=["💡 להסבר על הרובוט לחץ כאן 💡"])
+    assert season_buttons([picker]) == [("עונה 1", 1), ("עונה 2", 2), ("עונה 3", 3)]
+    assert season_buttons([menu]) == []

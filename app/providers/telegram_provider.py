@@ -26,6 +26,7 @@ import asyncio
 import contextlib
 import logging
 import os
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
@@ -178,6 +179,19 @@ def to_bot_message(m) -> BotMessage:
     return BotMessage(id=m.id, text=m.message or "", buttons=buttons, video=video)
 
 
+SEASON_BUTTON_RE = re.compile(r"^\s*עונה\s*(\d{1,3})\s*$")
+
+
+def season_buttons(messages: list[BotMessage]) -> list[tuple[str, int]]:
+    """Keyboard buttons such as "עונה 2" (the bot's season picker), in season order."""
+    found: dict[int, str] = {}
+    for m in messages:
+        for b in m.buttons:
+            if mt := SEASON_BUTTON_RE.match(b):
+                found.setdefault(int(mt.group(1)), b)
+    return [(label, n) for n, label in sorted(found.items())]
+
+
 # ---------------------------------------------------------------- provider
 @dataclass
 class DiscoveryReport:
@@ -241,8 +255,11 @@ class TelegramProvider(ContentProvider):
                 raise ProviderError(f"The bot did not answer {text} within {s.telegram_response_timeout_seconds:.0f}s")
             return [collected[k] for k in sorted(collected)]
 
-    async def _command_with_pages(self, command: str) -> tuple[list[BotMessage], DiscoveryReport]:
-        base = command.lstrip("/")
+    async def _command_with_pages(
+        self, command: str, base: str | None = None
+    ) -> tuple[list[BotMessage], DiscoveryReport]:
+        """``base``: the name page links use (``/<base>__page2``); default: the command itself."""
+        base = base or command.lstrip("/")
         report = DiscoveryReport(command=command)
         messages = await self._command(command)
         report.pages.append(command)
@@ -284,6 +301,17 @@ class TelegramProvider(ContentProvider):
         if show is None or show.number is None:
             raise EpisodeUnavailable(f"Unknown series {show_id}")
         messages, report = await self._command_with_pages(f"/{show.number}")
+        seasons = [] if any(m.video for m in messages) else season_buttons(messages)
+        season_of: dict[int, int] = {}  # message id -> season picked from the keyboard
+        for label, season_no in seasons:
+            # The bot asked "choose a season": press each season button in turn.
+            more, more_report = await self._command_with_pages(label, base=str(show.number))
+            report.pages += more_report.pages
+            known = {m.id for m in messages}
+            for m in more:
+                if m.id not in known:
+                    messages.append(m)
+                    season_of[m.id] = season_no
         episodes: list[Episode] = []
         seen_docs: set[int] = set()
         known = sorted(m.video.duration for m in messages if m.video and m.video.duration)
@@ -302,6 +330,7 @@ class TelegramProvider(ContentProvider):
             if not has_duration:
                 report.estimated_duration += 1  # real value is read from the file after download
             season, number = parse_season_episode(m.text)
+            season = season or season_of.get(m.id)
             ep_id = f"{show_id}:d{v.doc_id}"
             episodes.append(
                 Episode(
