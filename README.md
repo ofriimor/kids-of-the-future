@@ -1,88 +1,216 @@
+<div align="center">
+
+<img src="static/logo.png" alt="הילדים של העתיד" width="190" />
+
 # Retro Kids TV 📺
 
-A private, 24/7 nostalgic TV channel that runs on your own computer. Episodes
-play back to back on a server-controlled clock, every viewer joins the same
-live position, the next episode is prepared in the background, and every video
-file is temporary: it is deleted automatically once it has been broadcast.
+### A private, always-on, 24/7 kids TV channel that runs on your own machine.
 
-It ships with a **DemoProvider** that renders original sample episodes locally
-(no third-party media), so everything works out of the box, plus an HTTPS
-provider and a **Telegram provider** for content you are authorized to stream.
+**Real live broadcast clock · every viewer sees the same moment · zero files left behind**
+
+<p>
+  <img alt="Python" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white" />
+  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white" />
+  <img alt="FFmpeg" src="https://img.shields.io/badge/FFmpeg-007808?style=for-the-badge&logo=ffmpeg&logoColor=white" />
+  <img alt="Telegram" src="https://img.shields.io/badge/Telegram-provider-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" />
+  <img alt="Docker" src="https://img.shields.io/badge/Docker-ready-2496ED?style=for-the-badge&logo=docker&logoColor=white" />
+</p>
+<p>
+  <img alt="Tests" src="https://img.shields.io/badge/tests-95%20passing-7ED321?style=flat-square" />
+  <img alt="UI" src="https://img.shields.io/badge/UI-Hebrew%20RTL-6B2FD6?style=flat-square" />
+  <img alt="Frontend" src="https://img.shields.io/badge/frontend-vanilla%20JS-F7DF1E?style=flat-square&logo=javascript&logoColor=black" />
+  <img alt="Platform" src="https://img.shields.io/badge/runs%20on-Windows%20%7C%20macOS%20%7C%20Linux-555?style=flat-square" />
+</p>
+
+<a href="#-quick-start">Quick start</a> ·
+<a href="#-how-it-works">How it works</a> ·
+<a href="#-content-providers">Content providers</a> ·
+<a href="#%EF%B8%8F-cloud-hosting">Cloud hosting</a> ·
+<a href="docs/TELEGRAM.md">Telegram guide</a>
+
+<br /><br />
+
+<img src="docs/images/screenshot-desktop.png" alt="Retro Kids TV, live on desktop" width="100%" />
+
+<sub><i>Live in the browser: the retro TV set, a live progress bar, "up next" and a real schedule built from the server clock.</i></sub>
+
+</div>
 
 ---
 
-## Quick start (Windows + VS Code)
+## ✨ What makes it special
 
-Requirements: **Python 3.11 or newer** ([python.org](https://www.python.org/downloads/), tick "Add python.exe to PATH") and VS Code with the Python extension.
+<table>
+<tr>
+<td width="33%" valign="top">
 
-Open the project folder in VS Code, then open a terminal (`` Ctrl+` ``):
+### 📡 Actually live
+Not a playlist that starts when you press play. The channel runs on a **server-side wall clock**, so open it at 18:12 and you join the 18:00 episode at minute 12, just like real TV.
+
+</td>
+<td width="33%" valign="top">
+
+### 👯 Everyone in sync
+Open it on your laptop, your phone and the living-room TV: **all screens show the same frame**. The browser measures clock skew and corrects drift above 3.5 s.
+
+</td>
+<td width="33%" valign="top">
+
+### 🧹 Leaves nothing behind
+Every episode is **temporary**. It downloads just in time, plays, then is deleted once no viewer is still reading it. At most two files exist at any moment.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### ⏭️ Seamless transitions
+The next episode is **prefetched in the background**. When one show ends you get static, a "now showing" bumper, and the next show, with no buffering.
+
+</td>
+<td valign="top">
+
+### 🎲 Real programming
+Series air in catalog order, each with a **random episode** that won't repeat until the whole series has had a turn. The rotation survives restarts.
+
+</td>
+<td valign="top">
+
+### 🔌 Pluggable sources
+Works instantly with a built-in **demo provider**, or pull authorized content from **HTTPS** files or a **Telegram bot**. Writing your own takes three methods.
+
+</td>
+</tr>
+</table>
+
+<br />
+
+<table>
+<tr>
+<td width="62%" valign="top">
+
+### 🎬 Watch a show change
+
+<img src="docs/images/channel-switch.gif" alt="An episode ending and the next one starting" width="100%" />
+
+The guide on the left updates live: one show finishes, the bumper plays, and the next one picks up exactly on schedule.
+
+</td>
+<td width="38%" valign="top" align="center">
+
+### 📱 Made for phones too
+
+<img src="docs/images/screenshot-mobile.png" alt="Retro Kids TV on a phone" width="260" />
+
+</td>
+</tr>
+</table>
+
+---
+
+## 🚀 Quick start
+
+Requirements: **Python 3.11+** and nothing else. FFmpeg comes bundled through `imageio-ffmpeg`.
+
+<details open>
+<summary><b>Windows (PowerShell / VS Code)</b></summary>
 
 ```powershell
-# 1. Create and activate a virtual environment
 py -3.11 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-#   If PowerShell blocks the script, run once:
-#   Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
-#   (or use Command Prompt: .venv\Scripts\activate.bat)
-
-# 2. Install dependencies (includes a bundled FFmpeg for the demo videos)
+.\.venv\Scripts\Activate.ps1        # if blocked: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 python -m pip install --upgrade pip
 pip install -r requirements.txt
-
-# 3. Run the tests
-pytest
-
-# 4. Start the channel
+pytest                               # 95 tests, ~10-15 seconds
 uvicorn app.main:app --reload
 ```
 
-Open **http://localhost:8000**. The first episode is rendered in a few
-seconds ("מיד מתחילים…"), then the broadcast starts. Episodes in the demo are
-40 to 90 seconds long so you can watch transitions happen.
+In VS Code you can also press **F5** and pick *"Retro Kids TV (uvicorn --reload)"*. The test explorer is preconfigured for pytest.
 
-In VS Code you can also press **F5** and choose *"Retro Kids TV (uvicorn
---reload)"*; the test explorer is preconfigured for pytest.
+</details>
 
-> Tip: `uvicorn app.main:app --reload --timeout-graceful-shutdown 5` makes
-> Ctrl+C / reloads finish quickly even while a browser is connected.
+<details>
+<summary><b>macOS / Linux</b></summary>
 
-### Try the "live" behavior
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+pytest
+uvicorn app.main:app --reload
+```
 
-1. Open http://localhost:8000 and wait 20 seconds.
-2. Open the same address in a second browser window (or on your phone if you
-   deliberately expose it, see Security). It joins at the same moment, it
-   does not restart the episode.
-3. Watch an episode end: static, a "now showing" bumper, and the next episode.
+</details>
+
+<details>
+<summary><b>Docker</b></summary>
+
+```bash
+docker build -t retro-kids-tv .
+docker run --rm -p 8000:8000 retro-kids-tv
+```
+
+</details>
+
+Then open **http://localhost:8000**. The first episode renders in a few seconds (*"מיד מתחילים…"*) and the broadcast begins. Demo episodes are 40 to 90 seconds long so you can see transitions quickly.
+
+> [!TIP]
+> `uvicorn app.main:app --reload --timeout-graceful-shutdown 5` makes Ctrl+C and reloads finish quickly even while a browser is connected.
+
+**Try the "live" part:** wait 20 seconds, then open the same address in a second window. It joins at the same moment instead of restarting the episode.
 
 ---
 
-## How it works
+## 🧠 How it works
 
-```
-             ┌──────────────── ChannelService (1 tick/second) ─────────────────┐
-             │                                                                  │
- config ──▶ Provider ──▶ Scheduler ──▶ VideoManager ──▶ temp workspace (.part → .mp4)
- (shows)   (demo/http)   timeline     downloads, states,        │
-                         clock        readers, deletion         ▼
-                                                     GET /api/media/{opaque id}
-                                                     (HTTP Range, 206 Partial Content)
- Browser ── polls /api/channel/live every ~4 s, keeps <video> at serverNow − slot.start
+```mermaid
+flowchart LR
+    subgraph Server["ChannelService · ticks once per second"]
+        direction LR
+        P["Provider<br/><sub>demo · http · telegram</sub>"] --> S["Scheduler<br/><sub>timeline + clock</sub>"]
+        S --> V["VideoManager<br/><sub>download · states · readers · delete</sub>"]
+        V --> W[("Temp workspace<br/><sub>.part → .mp4</sub>")]
+    end
+    C["config/shows.json"] --> P
+    W --> M["GET /api/media/{id}<br/><sub>HTTP Range · 206</sub>"]
+    B["🖥️ Browser"] -- "polls /api/channel/live every ~4 s" --> Server
+    M --> B
 ```
 
-| File | Role |
+The browser keeps its `<video>` at `serverNow − slot.start`, so every viewer stays on the same frame.
+
+Each video file goes through a strict lifecycle:
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> QUEUED
+    QUEUED --> DOWNLOADING
+    DOWNLOADING --> READY: verified MP4
+    DOWNLOADING --> FAILED
+    READY --> PLAYING
+    PLAYING --> FINISHED
+    FINISHED --> DELETING: grace period over and no readers left
+    DELETING --> DELETED
+    DELETED --> [*]
+```
+
+### 🗂️ Project map
+
+| Path | Role |
 |---|---|
-| `app/main.py` | FastAPI app, routes, security headers, lifespan (startup/shutdown) |
+| `app/main.py` | FastAPI app, routes, security headers, startup/shutdown |
 | `app/channel.py` | The broadcast loop: advances the timeline, starts downloads and prefetches, skips failures, persists state |
 | `app/scheduler.py` | Pure scheduling logic: picks episodes, keeps a contiguous timeline, cooldowns for failed episodes |
-| `app/video_manager.py` | Temporary-file lifecycle: `QUEUED → DOWNLOADING → READY → PLAYING → FINISHED → DELETING → DELETED` (or `FAILED`) |
+| `app/video_manager.py` | Temporary-file lifecycle and reader tracking |
 | `app/media_response.py` | Range-aware streaming response that knows when the client is really done |
 | `app/cleanup.py` | Workspace safety marker, Windows-tolerant deletion, stale-file cleanup |
 | `app/providers/` | `base.py` interface, `demo_provider.py`, `http_provider.py`, `telegram_provider.py` + `telegram_parsing.py`, `ffmpeg_util.py` |
-| `scripts/` | `telegram_login.py` (one-time login), `telegram_probe.py` (test the bot connection) |
+| `scripts/` | `telegram_login.py`, `telegram_probe.py`, `telegram_export_session.py` |
 | `static/` | Hebrew RTL frontend (HTML, CSS, vanilla JS) |
-| `config/shows.json` | Demo catalog (show names, patterns, durations) |
+| `config/shows.json` | Demo catalog (show names, numbers, durations) |
+| `tests/` | 95 pytest tests, including a fake Telegram bot |
 
-### A real live channel (not a "plays while watched" playlist)
+<details>
+<summary><b>📡 The live clock in detail (restarts, standby, --reload)</b></summary>
 
 The channel is **server-authoritative and advances with the wall clock while
 the server process is running**, whether or not anyone is watching. Each slot
@@ -110,7 +238,10 @@ When an episode is not ready yet (first start, slow download), the channel
 shows standby and its clock is held until the file is ready, so nobody misses
 the beginning. Once an episode is on air its clock never stops.
 
-### Programming: series order, random episode
+</details>
+
+<details>
+<summary><b>🎲 Programming: series order, random episode</b></summary>
 
 By default (`RKTV_ROTATION=series_order`) the channel works like this:
 
@@ -136,9 +267,14 @@ guide lists start times and episode lengths taken from the real schedule. A fail
 goes off-air for a minute instead of retrying in a loop. An empty or
 unreachable catalog shows an off-air screen and is retried every minute.
 
+</details>
+
 ---
 
-## Temporary storage and cleanup
+## 🧹 Temporary storage and cleanup
+
+<details>
+<summary><b>Where files live, when they're deleted, and Windows file locking</b></summary>
 
 * Workspace: `%TEMP%\retro-kids-tv` by default (`RKTV_WORKSPACE_DIR` to change).
   It contains a marker file; the app **refuses to use a non-empty folder
@@ -175,9 +311,11 @@ app, delete that folder manually. Windows' own temp cleanup (Storage Sense) may
 also remove it eventually. Deleting a file also does not securely erase it
 from the disk.
 
+</details>
+
 ---
 
-## API
+## 🔗 API
 
 | Method & path | Description |
 |---|---|
@@ -194,9 +332,12 @@ http://localhost:8000/docs.
 
 ---
 
-## Adding an authorized content provider
+## 🔌 Content providers
 
-### Option A: HTTPS files you have rights to (built in)
+The demo provider renders original sample episodes locally with FFmpeg, so the app works out of the box with no third-party media. For real content, pick one of these:
+
+<details>
+<summary><b>🌐 Option A: HTTPS files you have rights to (built in)</b></summary>
 
 For content you own or are licensed to use (your own hosting, a licensed
 service, public-domain or Creative Commons files whose license allows it):
@@ -211,7 +352,10 @@ service, public-domain or Creative Commons files whose license allows it):
 
 Redirects to hosts outside `allowed_hosts` are rejected; URLs are never logged.
 
-### Option B: write your own provider
+</details>
+
+<details>
+<summary><b>🛠️ Option B: write your own provider</b></summary>
 
 Subclass `ContentProvider` in `app/providers/` and implement three methods:
 
@@ -228,7 +372,10 @@ Register it in `app/providers/__init__.py` and add its name to the `provider`
 pattern in `app/config.py`. Verification, atomic rename, retries, timeouts,
 prefetching, serving and deletion are handled for you.
 
-### Option C: Telegram bot (built in)
+</details>
+
+<details open>
+<summary><b>✈️ Option C: Telegram bot (built in)</b></summary>
 
 Streams episodes from a Telegram bot through your own account (Telethon).
 Short version, full guide in **[docs/TELEGRAM.md](docs/TELEGRAM.md)**:
@@ -242,9 +389,11 @@ python -m scripts.telegram_probe 33 --download   # check one real download
 uvicorn app.main:app --reload
 ```
 
+</details>
+
 ---
 
-## Cloud hosting (Railway, Render, Fly.io)
+## ☁️ Cloud hosting
 
 Serverless platforms (Vercel, Netlify, Firebase Functions) can't run this
 app: the channel is a long-running process that downloads and streams long
@@ -272,22 +421,9 @@ Important:
 * Viewers stream from the host, so outgoing bandwidth is the main cost
   (roughly 1 GB per viewer per hour).
 
-## Font: BN Oria
+---
 
-The interface uses **BN Oria** when it's installed, with Rubik / Secular One as
-fallbacks.
-
-1. Copy your licensed BN Oria file(s) into `static/fonts/` (`.woff2`, `.woff`,
-   `.ttf` or `.otf`). Any file name containing "oria" works; a name that also
-   contains "bold" is used for bold text.
-2. Restart the server and refresh the page with Ctrl+F5.
-3. Check http://localhost:8000/health: it should say `"font_installed": true`.
-   The terminal also logs which file was found.
-
-BN Oria is a commercial font: make sure your license covers web use
-(`@font-face`). Details in `static/fonts/README.md`.
-
-## Security defaults
+## 🔒 Security defaults
 
 * Uvicorn listens on **127.0.0.1** only. Do not add `--host 0.0.0.0` unless you
   understand that anyone on your network could then watch and call the API.
@@ -300,10 +436,10 @@ BN Oria is a commercial font: make sure your license covers web use
 
 ---
 
-## Tests
+## 🧪 Tests
 
 ```powershell
-pytest            # ~5 seconds
+pytest            # ~10-15 seconds
 pytest -v         # list every test
 ```
 
@@ -321,36 +457,24 @@ one 2-second clip rendered by FFmpeg.
 
 ---
 
-## Put it in a private GitHub repository
+## 🔤 Font: BN Oria
 
-**With GitHub CLI** (`winget install GitHub.cli`, then `gh auth login`):
+The interface uses **BN Oria** when it's installed, with Rubik / Secular One as
+fallbacks.
 
-```powershell
-git init
-git add .
-git commit -m "Retro Kids TV MVP"
-gh repo create retro-kids-tv --private --source . --push
-```
+1. Copy your licensed BN Oria file(s) into `static/fonts/` (`.woff2`, `.woff`,
+   `.ttf` or `.otf`). Any file name containing "oria" works; a name that also
+   contains "bold" is used for bold text.
+2. Restart the server and refresh the page with Ctrl+F5.
+3. Check http://localhost:8000/health: it should say `"font_installed": true`.
+   The terminal also logs which file was found.
 
-**Without the CLI:** on github.com choose **New repository**, name it
-`retro-kids-tv`, select **Private**, do not add a README, then:
-
-```powershell
-git init
-git add .
-git commit -m "Retro Kids TV MVP"
-git branch -M main
-git remote add origin https://github.com/<your-user>/retro-kids-tv.git
-git push -u origin main
-```
-
-Before pushing, `git status` should show no `.env`, no
-`authorized_sources.json`, no `.mp4`/`.part` files, and no `.venv`; all are in
-`.gitignore`.
+BN Oria is a commercial font: make sure your license covers web use
+(`@font-face`). Details in `static/fonts/README.md`.
 
 ---
 
-## Troubleshooting
+## 🩺 Troubleshooting
 
 | Symptom | Fix |
 |---|---|
@@ -361,7 +485,9 @@ Before pushing, `git status` should show no `.env`, no
 | No sound | Browsers block autoplay with sound; press "התחילו לצפות" once |
 | Ctrl+C waits for connections | add `--timeout-graceful-shutdown 5` |
 
-## Licensing of bundled assets
+---
+
+## 📄 Licensing of bundled assets
 
 The logo (`static/logo.png`, `static/favicon.png`) was supplied by the project
 owner. The CSS TV set and demo videos are original to this project. Demo episodes are generated at runtime from FFmpeg's built-in test
@@ -369,3 +495,13 @@ sources and a procedurally generated chime. FFmpeg is distributed by the
 `imageio-ffmpeg` package under its own (LGPL/GPL) license. Fonts (Rubik,
 Secular One) load from Google Fonts under the SIL Open Font License; system
 fonts are used if offline.
+
+---
+
+<div align="center">
+
+<img src="static/favicon.png" width="48" alt="" />
+
+<sub>Made with 💜 and a lot of nostalgia by <a href="https://github.com/ofriimor">@ofriimor</a></sub>
+
+</div>
