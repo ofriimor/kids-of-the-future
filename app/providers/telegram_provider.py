@@ -154,6 +154,15 @@ class TelethonGateway:
 
         await self._guard(self.client.download_media(msg, file=str(dest), progress_callback=progress))
 
+    async def menu_commands(self) -> list[tuple[str, str]]:
+        """The bot's command menu as (command, description), read without messaging the bot."""
+        from telethon.tl.functions.users import GetFullUserRequest
+
+        self._need_bot()
+        full = await self._guard(self.client(GetFullUserRequest(self.bot)))
+        info = full.full_user.bot_info
+        return [(c.command, c.description) for c in (info.commands if info else [])]
+
     async def close(self) -> None:
         if self.client is not None:
             with contextlib.suppress(Exception):
@@ -291,9 +300,13 @@ class TelegramProvider(ContentProvider):
 
     # ----------------------------------------------------------- provider API
     async def list_shows(self) -> list[Show]:
-        messages, report = await self._command_with_pages(self.settings.telegram_catalog_command)
-        self.last_report = report
-        catalog = parse_catalog([m.all_text for m in messages])
+        # The bot's command menu ("/17 או בוי", ...) lists the series without
+        # sending it anything. Older bots answered a catalog command instead.
+        catalog = await self._menu_catalog()
+        if not catalog:
+            messages, report = await self._command_with_pages(self.settings.telegram_catalog_command)
+            self.last_report = report
+            catalog = parse_catalog([m.all_text for m in messages])
         if not catalog:
             raise ProviderError("Could not find any series in the catalog reply (run the probe script)")
         self._shows = {
@@ -301,6 +314,18 @@ class TelegramProvider(ContentProvider):
             for i, (num, title) in enumerate(catalog)
         }
         return list(self._shows.values())
+
+    async def _menu_catalog(self) -> list[tuple[int, str]]:
+        menu = getattr(self.gateway, "menu_commands", None)
+        if menu is None:
+            return []
+        try:
+            await self.gateway.start()
+            commands = await menu()
+        except Exception as exc:  # the menu is a shortcut; the catalog command still works
+            log.info("Could not read the bot's command menu: %s", exc)
+            return []
+        return [(int(c), d.strip()) for c, d in commands if c.isdigit() and d.strip()]
 
     async def list_episodes(self, show_id: str) -> list[Episode]:
         show = self._shows.get(show_id)
