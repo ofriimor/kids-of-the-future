@@ -127,6 +127,8 @@ class HealthResponse(BaseModel):
     media: dict[str, int]
     workspace_bytes: int
     font_installed: bool = False
+    telegram: str | None = None  # /health?telegram=1: "ok" or why the login fails
+    session_fingerprint: str | None = None  # short hash of the login, to tell two logins apart
 
 
 class ErrorResponse(BaseModel):

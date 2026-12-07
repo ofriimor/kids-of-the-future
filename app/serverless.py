@@ -117,9 +117,27 @@ def create_serverless_app(
             )
         return out
 
+    async def telegram_check() -> tuple[str, str | None]:
+        import asyncio
+        import hashlib
+
+        raw = settings.telegram_session_string.get_secret_value().strip()
+        fingerprint = hashlib.sha256(raw.encode()).hexdigest()[:8] if raw else None
+        try:
+            gw = await asyncio.wait_for(streamer._connected(), 20)
+            await asyncio.wait_for(gw._guard(gw.client.get_me()), 20)
+            return "ok", fingerprint
+        except ProviderError as exc:
+            return str(exc), fingerprint
+        except Exception as exc:  # noqa: BLE001 - only the error type, never details
+            return f"failed: {type(exc).__name__}", fingerprint
+
     @app.get("/health", response_model=HealthResponse)
-    async def health():
+    async def health(telegram: bool = False):
+        tg, fp = await telegram_check() if telegram else (None, None)
         return HealthResponse(
+            telegram=tg,
+            session_fingerprint=fp,
             status="ok",
             provider="telegram-serverless",
             channel_status=status()[0],
