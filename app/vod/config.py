@@ -42,9 +42,26 @@ class ProviderConfig(BaseModel):
         return match(self.allow) and not match(self.deny)
 
 
+class SponsorConfig(BaseModel):
+    """The site's own sponsor screen, shown while an episode is being prepared.
+
+    It is this site's ad, not a source's: it never stands in for a step the
+    source requires (those are access steps the viewer completes themselves).
+    """
+    enabled: bool = False
+    title: str = "החסות שלנו"
+    text: str = ""
+    image_url: str = ""  # same-site path (/static/...) or https URL
+    link_url: str = ""   # optional "more info" link, https only
+    link_label: str = "למידע נוסף"
+    min_seconds: float = Field(0, ge=0, le=60)  # show it at least this long, even if the episode is ready sooner
+
+
 class VodConfig(BaseModel):
     enabled: bool = True
     sync_interval_minutes: float = Field(30, gt=0)
+    sponsor: SponsorConfig = Field(default_factory=SponsorConfig)
+    retrieval_timeout_seconds: float = Field(180, gt=0, le=1800)
     providers: list[ProviderConfig] = Field(default_factory=list)
 
 

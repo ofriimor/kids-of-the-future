@@ -334,9 +334,17 @@ nothing about a particular service is hard-coded:
 | type | what it reads | options |
 | --- | --- | --- |
 | `channel_catalog` | the live channel's own series (`config/catalog.json`), streamed from Telegram like the live channel | `path` |
-| `mock` | generated sample series (FFmpeg), with a sample sponsor step | `interactive_every`, `sponsor_seconds`, `expiring_hours`, `shows` |
+| `mock` | generated sample series (FFmpeg), with a sample sponsor step and simulated preparation jobs | `interactive_every`, `sponsor_seconds`, `expiring_hours`, `retrieval_seconds`, `retrieval_fail_every`, `shows` |
 | `local_folder` | your own video files | `root` (default `media-library`) |
 | `telegram_channel` | posts in a Telegram channel **you own or administer** | `channel`, `show_from` (`hashtag`/`caption`), `show_titles`, `max_messages` |
+
+**Your own sponsor screen.** `sponsor` in `config/vod.json` (`enabled`,
+`title`, `text`, `image_url`, `link_url`, `min_seconds`) shows the site's own
+sponsor card on the TV while an episode is being prepared, then starts the
+player by itself. Sources that need time to prepare an episode report their
+progress through a job the page polls (`retrieval_timeout_seconds` caps it).
+To connect a new source, and for what a source has to support, see
+[docs/VOD-INTEGRATION.md](docs/VOD-INTEGRATION.md).
 
 Every provider also has `enabled`, `title`, `license` (who granted the rights;
 shown on the admin page), `allow` / `deny` (glob patterns on series ids or

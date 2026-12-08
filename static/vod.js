@@ -25,6 +25,17 @@
     accessDone: $("vodAccessDone"),
     accessStatus: $("vodAccessStatus"),
     accessCancel: $("vodAccessCancel"),
+    prep: $("vodPrep"),
+    prepShow: $("vodPrepShow"),
+    prepTitle: $("vodPrepTitle"),
+    prepBar: $("vodPrepBar"),
+    prepStatus: $("vodPrepStatus"),
+    prepCancel: $("vodPrepCancel"),
+    sponsor: $("vodSponsor"),
+    sponsorImage: $("vodSponsorImage"),
+    sponsorTitle: $("vodSponsorTitle"),
+    sponsorText: $("vodSponsorText"),
+    sponsorLink: $("vodSponsorLink"),
     next: $("vodNext"),
     nextTitle: $("vodNextTitle"),
     nextSub: $("vodNextSub"),
@@ -79,6 +90,7 @@
     accessTimer: null,
     lastSave: 0,
     retried: false,
+    job: null, // episode being prepared {id, episodeId, response, timer, ticker, failures}
   };
 
   // ------------------------------------------------------------ helpers
@@ -361,7 +373,8 @@
 
   // ------------------------------------------------------------ playback
   function hidePanels() {
-    [ui.idle, ui.access, ui.next, ui.error].forEach((p) => show(p, false));
+    [ui.idle, ui.access, ui.next, ui.error, ui.prep].forEach((p) => show(p, false));
+    stopJob();
     clearTimeout(state.nextTimer);
     clearInterval(state.accessTimer);
   }
@@ -385,18 +398,137 @@
     try {
       res = await api(`/api/vod/episodes/${encodeURIComponent(episodeId)}/play`, { method: "POST" });
     } catch (err) {
-      showError(err.status === 404 ? "הפרק לא זמין" : "משהו השתבש",
-                err.status === 404 ? "ייתכן שהוא הוסר או שתוקפו פג." : "לא הצלחנו להתחיל את הפרק.",
-                err.status === 404 ? null : () => playEpisode(episodeId));
+      playFailed(err, episodeId);
       return;
     }
     show(ui.spinner, false);
-    if (res.status === "access_required") {
-      showAccess(res);
+    route(res);
+  }
+
+  // Every play/confirm/job answer goes through here.
+  function route(res) {
+    if (res.status === "access_required") showAccess(res);
+    else if (res.status === "preparing") showPreparing(res);
+    else load(res);
+  }
+
+  function playFailed(err, episodeId) {
+    const d = err.data || {};
+    if (err.status === 404) {
+      showError("הפרק לא זמין", "ייתכן שהוא הוסר או שתוקפו פג.");
+    } else if (d.error === "retrieval_timeout") {
+      showError("זה לוקח יותר מדי זמן", "המקור לא הכין את הפרק בזמן. אפשר לנסות שוב.", () => playEpisode(episodeId));
+    } else if (d.error === "retrieval_failed") {
+      showError("לא הצלחנו להכין את הפרק", d.detail || "המקור לא הצליח להכין את הפרק.",
+                d.retryable === false ? null : () => playEpisode(episodeId));
+    } else {
+      showError("אין קליטה", "המקור לא זמין כרגע. אפשר לנסות שוב בעוד רגע.", () => playEpisode(episodeId));
+    }
+  }
+
+  // ------------------------------------------------------------ preparing (asynchronous retrieval)
+  // The server prepares the episode; meanwhile this shows the site's own sponsor
+  // screen and polls the job, then starts the player by itself.
+  const MAX_POLL_FAILURES = 4;
+
+  function stopJob() {
+    if (!state.job) return;
+    clearTimeout(state.job.timer);
+    clearInterval(state.job.ticker);
+    state.job = null;
+  }
+
+  function renderSponsor(sp) {
+    show(ui.sponsor, !!sp);
+    if (!sp) return;
+    ui.sponsorTitle.textContent = sp.title;
+    ui.sponsorText.textContent = sp.text;
+    show(ui.sponsorImage, !!sp.image_url);
+    if (sp.image_url) ui.sponsorImage.src = sp.image_url;
+    show(ui.sponsorLink, !!sp.link_url);
+    if (sp.link_url) {
+      ui.sponsorLink.href = sp.link_url;
+      ui.sponsorLink.textContent = sp.link_label || "למידע נוסף";
+    }
+  }
+
+  function renderPreparing() {
+    const job = state.job;
+    if (!job) return;
+    const p = job.response.preparing;
+    const now = Date.now() / 1000 + job.skew;
+    let pct;
+    let status;
+    if (p.ready && p.show_until) {
+      const total = Math.max(1, p.show_until - p.started_at);
+      pct = Math.min(100, ((now - p.started_at) / total) * 100);
+      const left = Math.max(0, Math.ceil(p.show_until - now));
+      status = left > 0 ? `הפרק מוכן, מתחיל בעוד ${left} שניות` : "מתחילים…";
+    } else {
+      const elapsed = Math.max(0, Math.round(now - p.started_at));
+      pct = p.progress != null ? p.progress * 100 : Math.min(90, (elapsed / Math.max(1, p.timeout_at - p.started_at)) * 300);
+      status = `${p.message || "מכינים את הפרק"} · ${elapsed} שניות`;
+    }
+    ui.prepTitle.textContent = p.ready ? "הפרק מוכן!" : "מכינים את הפרק…";
+    ui.prepBar.style.width = `${Math.max(3, Math.round(pct))}%`;
+    ui.prepStatus.textContent = status;
+  }
+
+  function showPreparing(res) {
+    const sameJob = state.job && state.job.id === res.preparing.job_id;
+    if (!sameJob) {
+      hidePanels();
+      video.pause();
+      ui.prepShow.textContent = `${res.show_title} · ${epLabel(res.episode)}`;
+      renderSponsor(res.preparing.sponsor);
+      show(ui.prep, true);
+      state.job = { id: res.preparing.job_id, episodeId: res.episode.id, failures: 0, timer: null, ticker: null,
+                    skew: 0, response: res };
+      state.job.ticker = setInterval(renderPreparing, 500);
+    }
+    const job = state.job;
+    job.response = res;
+    job.skew = res.preparing.server_time - Date.now() / 1000;
+    show(ui.spinner, false);
+    renderPreparing();
+    clearTimeout(job.timer);
+    job.timer = setTimeout(() => pollJob(job), Math.max(200, res.preparing.poll_after_seconds * 1000));
+  }
+
+  async function pollJob(job) {
+    if (state.job !== job) return; // cancelled or replaced
+    let res;
+    try {
+      res = await api(`/api/vod/jobs/${encodeURIComponent(job.id)}`);
+    } catch (err) {
+      if (state.job !== job) return;
+      const transient = !err.status || err.status === 503 || err.status >= 500 && !(err.data && err.data.error);
+      if (transient && ++job.failures <= MAX_POLL_FAILURES) {
+        // Network hiccup or a busy source: back off and keep the sponsor screen up.
+        job.timer = setTimeout(() => pollJob(job), Math.min(10000, 1000 * 2 ** job.failures));
+        return;
+      }
+      const episodeId = job.episodeId;
+      stopJob();
+      playFailed(err, episodeId);
       return;
     }
-    load(res);
+    if (state.job !== job) return;
+    job.failures = 0;
+    if (res.status === "preparing") {
+      showPreparing(res);
+      return;
+    }
+    stopJob();
+    show(ui.prep, false);
+    route(res);
   }
+
+  ui.prepCancel.addEventListener("click", () => {
+    stopJob();
+    hidePanels();
+    show(ui.idle, !state.playing);
+  });
 
   function showAccess(res) {
     const step = res.access;
@@ -455,7 +587,7 @@
       state.challenge = null;
       clearInterval(state.accessTimer);
       show(ui.access, false);
-      load(res);
+      route(res);
     } catch (err) {
       if (err.status === 409) {
         const left = Math.ceil((err.data && err.data.remaining_seconds) || 0);
@@ -463,6 +595,12 @@
           ? "עוד לא צפיתם בהודעה. לחצו על הכפתור הירוק כדי לפתוח אותה."
           : `עוד ${left} שניות של הודעת החסות, ואז אפשר להמשיך.`;
         setTimeout(() => { ui.accessDone.disabled = false; }, Math.max(1000, left * 1000));
+      } else if (err.data && err.data.error && err.status !== 404) {
+        // The step was accepted but the episode couldn't be prepared.
+        const episodeId = ch.response.episode.id;
+        state.challenge = null;
+        clearInterval(state.accessTimer);
+        playFailed(err, episodeId);
       } else {
         ui.accessStatus.textContent = "פג תוקף השלב. בחרו את הפרק שוב.";
       }
@@ -580,7 +718,7 @@
       state.retried = true;
       const at = video.currentTime;
       api(`/api/vod/episodes/${encodeURIComponent(p.episode.id)}/play`, { method: "POST" }).then((res) => {
-        if (res.status !== "ok") return showAccess(res);
+        if (res.status !== "ok") return route(res);
         state.playing = res;
         video.src = res.url;
         video.addEventListener("loadedmetadata", () => { video.currentTime = at; }, { once: true });

@@ -18,7 +18,7 @@ from app.config import PROJECT_ROOT, Settings
 from app.media_response import RangeNotSatisfiable, parse_range
 from app.vod.models import CatalogResponse, PlayResponse, ShowDetail, VodStatus
 from app.vod.providers.base import MediaUnavailable, ProviderRateLimited, VodProviderError
-from app.vod.service import AccessPending, ReadOnly, VodNotFound, VodService
+from app.vod.service import AccessPending, ReadOnly, RetrievalFailed, VodNotFound, VodService
 
 log = logging.getLogger("rktv.vod.api")
 STATIC_DIR = PROJECT_ROOT / "static"
@@ -90,12 +90,37 @@ def build_vod_router(settings: Settings, get_service: Callable[[Request], VodSer
             raise HTTPException(404, "Unknown series") from None
         return JSONResponse(detail.model_dump(), headers={"cache-control": "private, max-age=15"})
 
+    def retrieval_error(exc: Exception) -> JSONResponse:
+        if isinstance(exc, RetrievalFailed):
+            code, err = (504, "retrieval_timeout") if exc.timeout else (502, "retrieval_failed")
+            return JSONResponse({"error": err, "detail": str(exc), "retryable": exc.retryable},
+                                status_code=code, headers=NO_STORE)
+        if isinstance(exc, ProviderRateLimited):
+            return JSONResponse({"error": "busy", "detail": "The source is busy", "retryable": True},
+                                status_code=503, headers={**NO_STORE, "Retry-After": str(int(exc.seconds) + 1)})
+        log.warning("Retrieval: %s", exc)
+        return JSONResponse({"error": "busy", "detail": "The source is not reachable right now", "retryable": True},
+                            status_code=503, headers={**NO_STORE, "Retry-After": "3"})
+
     @router.post("/api/vod/episodes/{episode_id}/play", response_model=PlayResponse)
     async def play(episode_id: str, request: Request):
         try:
             result = await service(request).play(episode_id)
         except VodNotFound:
             raise HTTPException(404, "Episode not available") from None
+        except (RetrievalFailed, VodProviderError) as exc:
+            return retrieval_error(exc)
+        return JSONResponse(result.model_dump(), headers=NO_STORE)
+
+    @router.get("/api/vod/jobs/{job_id}", response_model=PlayResponse)
+    async def job(job_id: str, request: Request):
+        """Poll an episode that is being prepared (status "preparing" from play/confirm)."""
+        try:
+            result = await service(request).job(job_id)
+        except VodNotFound:
+            raise HTTPException(404, "This request has expired, start the episode again") from None
+        except (RetrievalFailed, VodProviderError) as exc:
+            return retrieval_error(exc)
         return JSONResponse(result.model_dump(), headers=NO_STORE)
 
     @router.post("/api/vod/access/{challenge_id}/opened")
@@ -112,6 +137,8 @@ def build_vod_router(settings: Settings, get_service: Callable[[Request], VodSer
             result = await service(request).confirm(challenge_id, body.proof if body else None)
         except VodNotFound:
             raise HTTPException(404, "This step has expired, start the episode again") from None
+        except (RetrievalFailed, VodProviderError) as exc:
+            return retrieval_error(exc)
         except AccessPending as exc:
             return JSONResponse({"error": "access_pending", "detail": "The step isn't complete yet",
                                  "remaining_seconds": round(exc.remaining, 1)}, status_code=409, headers=NO_STORE)

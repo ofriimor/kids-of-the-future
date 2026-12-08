@@ -92,6 +92,20 @@
               <p class="vod-access-status" id="vodAccessStatus" aria-live="polite"></p>
               <button type="button" class="link-button" id="vodAccessCancel">ביטול</button>
             </div>
+            <div class="panel vod-prep" id="vodPrep" role="status" aria-live="polite" hidden>
+              <p class="vod-access-kicker" id="vodPrepShow"></p>
+              <div class="vod-sponsor" id="vodSponsor" hidden>
+                <p class="vod-sponsor-label">בחסות</p>
+                <img class="vod-sponsor-image" id="vodSponsorImage" alt="" hidden>
+                <p class="panel-title vod-sponsor-title" id="vodSponsorTitle"></p>
+                <p class="panel-sub vod-sponsor-text" id="vodSponsorText"></p>
+                <a class="link-button vod-sponsor-link" id="vodSponsorLink" href="#" target="_blank" rel="noopener noreferrer sponsored" hidden></a>
+              </div>
+              <p class="panel-title vod-prep-title" id="vodPrepTitle">מכינים את הפרק…</p>
+              <div class="vod-prep-meter" aria-hidden="true"><span id="vodPrepBar"></span></div>
+              <p class="vod-access-status" id="vodPrepStatus"></p>
+              <button type="button" class="link-button" id="vodPrepCancel">ביטול</button>
+            </div>
             <div class="panel vod-next" id="vodNext" hidden>
               <p class="panel-title" id="vodNextTitle">הפרק הבא</p>
               <p class="panel-sub" id="vodNextSub"></p>

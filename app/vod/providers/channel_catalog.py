@@ -21,7 +21,7 @@ from app.catalog import Catalog, CatalogEpisode, load_catalog_file
 from app.providers.base import EpisodeUnavailable, ProviderError
 from app.telegram_stream import TelegramStreamer, shared_streamer
 from app.vod.models import DiscoveredEpisode, DiscoveredShow, StoredEpisode
-from app.vod.providers.base import MediaInfo, MediaUnavailable, VodProvider, VodProviderError
+from app.vod.providers.base import MediaInfo, MediaUnavailable, ProviderCapabilities, VodProvider, VodProviderError
 
 
 class ChannelCatalogOptions(BaseModel):
@@ -53,6 +53,8 @@ def _memory_login(settings):
 
 class ChannelCatalogProvider(VodProvider):
     type = "channel_catalog"
+    # A user login talking to a bot: Telegram's official MTProto API, but the bot has no documented API of its own.
+    capabilities = ProviderCapabilities(official_api=False, server_retrieval=True, expiring_urls=True)
 
     def __init__(self, config, ctx, *, streamer: TelegramStreamer | None = None) -> None:
         super().__init__(config, ctx)

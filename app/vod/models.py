@@ -140,8 +140,29 @@ class VodStatus(BaseModel):
     reason: str | None = None
 
 
+class SponsorView(BaseModel):
+    title: str
+    text: str
+    image_url: str | None = None
+    link_url: str | None = None
+    link_label: str = ""
+
+
+class PreparingView(BaseModel):
+    job_id: str
+    server_time: float  # for the countdown: the page's clock may differ
+    poll_after_seconds: float
+    started_at: float
+    timeout_at: float
+    ready: bool = False  # the episode is ready; only the sponsor's minimum time is left
+    show_until: float | None = None  # when the sponsor's minimum time ends
+    progress: float | None = None
+    message: str = ""
+    sponsor: SponsorView | None = None
+
+
 class PlayResponse(BaseModel):
-    status: Literal["ok", "access_required"]
+    status: Literal["ok", "access_required", "preparing"]
     url: str | None = None
     expires_at: float | None = None
     episode: EpisodeView
@@ -150,3 +171,4 @@ class PlayResponse(BaseModel):
     next_episode_id: str | None = None
     challenge_id: str | None = None
     access: AccessStep | None = None
+    preparing: PreparingView | None = None

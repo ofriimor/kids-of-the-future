@@ -11,6 +11,11 @@ It also exercises the platform's harder paths:
   accepts the step as done.
 * ``expiring_hours``: the last episode of each series expires after this long
   (relative to the server start), to show expiry handling.
+* ``retrieval_seconds``: episodes are prepared asynchronously, like a source
+  with a server-side job: rendering starts in the background on the first
+  play and the episode is "ready" once the render is done *and* this much time
+  has passed. ``retrieval_fail_every``: every Nth episode's job fails, to
+  exercise the error path.
 """
 
 from __future__ import annotations
@@ -27,7 +32,14 @@ from pydantic import BaseModel, Field
 from app.models import Episode
 from app.providers.demo_provider import PATTERNS, DemoProvider, DemoShowConfig
 from app.vod.models import AccessStep, DiscoveredEpisode, DiscoveredShow, StoredEpisode, StoredShow
-from app.vod.providers.base import MediaInfo, MediaUnavailable, VodProvider, VodProviderError
+from app.vod.providers.base import (
+    MediaInfo,
+    MediaUnavailable,
+    ProviderCapabilities,
+    Retrieval,
+    VodProvider,
+    VodProviderError,
+)
 from app.vod.providers.files import iter_file_range
 
 
@@ -65,10 +77,14 @@ class MockOptions(BaseModel):
     interactive_every: int = Field(3, ge=0, le=100)  # 0 = never
     sponsor_seconds: float = Field(10, ge=0, le=120)
     expiring_hours: float = Field(0, ge=0)  # 0 = nothing expires
+    retrieval_seconds: float = Field(0, ge=0, le=300)  # 0 = episodes are ready right away
+    retrieval_fail_every: int = Field(0, ge=0, le=100)  # 0 = jobs never fail
 
 
 class MockProvider(VodProvider):
     type = "mock"
+    capabilities = ProviderCapabilities(official_api=True, server_retrieval=True, async_retrieval=True,
+                                        viewer_step=True, partner_ads=True)
 
     def __init__(self, config, ctx) -> None:
         super().__init__(config, ctx)
@@ -78,6 +94,7 @@ class MockProvider(VodProvider):
                 raise ValueError(f"Unknown mock pattern {show.pattern!r}")
         self._started = time.time()
         self._render_locks: dict[str, asyncio.Lock] = {}
+        self._jobs: dict[str, asyncio.Task] = {}
         self.ctx.cache_dir.mkdir(parents=True, exist_ok=True)
 
     def _duration(self, key: str) -> int:
@@ -169,6 +186,45 @@ class MockProvider(VodProvider):
 <text x="150" y="368" text-anchor="middle" font-family="Secular One, Rubik, Arial" font-size="34"
  fill="#ffffff" direction="rtl">{title}</text></svg>"""
         return svg.encode("utf-8"), "image/svg+xml"
+
+    # ------------------------------------------------------------ asynchronous retrieval
+    def _rendered(self, episode: StoredEpisode) -> bool:
+        path = self._path(episode)
+        return path.exists() and path.stat().st_size > 0
+
+    def _kick(self, episode: StoredEpisode) -> asyncio.Task:
+        """Start rendering in the background (once per process; any instance can pick it up)."""
+        task = self._jobs.get(episode.external_id)
+        if task is None or (task.done() and not self._rendered(episode)):
+            task = asyncio.create_task(self._render(episode))
+            task.add_done_callback(lambda t: t.cancelled() or t.exception())  # no "never retrieved" warning
+            self._jobs[episode.external_id] = task
+        return task
+
+    def _fails(self, episode: StoredEpisode) -> bool:
+        every = self.opts.retrieval_fail_every
+        return bool(every) and (episode.season * 100 + episode.number) % every == 0
+
+    async def start_retrieval(self, episode: StoredEpisode) -> Retrieval:
+        if not self.opts.retrieval_seconds:
+            return Retrieval("ready")
+        if self._fails(episode):
+            return Retrieval("pending", ticket="fail", retry_after=2, message="מכינים את הפרק")
+        self._kick(episode)
+        return Retrieval("pending", ticket="r1", retry_after=2, progress=0.0, message="מכינים את הפרק")
+
+    async def check_retrieval(self, episode: StoredEpisode, ticket: str, started_at: float) -> Retrieval:
+        wait = self.opts.retrieval_seconds
+        elapsed = time.time() - started_at
+        if ticket == "fail" and elapsed >= min(wait, 3):
+            return Retrieval("failed", message="המקור לא הצליח להכין את הפרק", retryable=True)
+        task = self._kick(episode)
+        if task.done() and not self._rendered(episode):
+            return Retrieval("failed", message="המקור לא הצליח להכין את הפרק", retryable=True)
+        if elapsed >= wait and self._rendered(episode):
+            return Retrieval("ready", progress=1.0)
+        return Retrieval("pending", ticket=ticket, retry_after=min(2.0, max(0.5, wait - elapsed)),
+                         progress=round(min(0.95, elapsed / wait), 2), message="מכינים את הפרק")
 
     # ------------------------------------------------------------ sponsor step
     async def access_step(self, episode: StoredEpisode, challenge_id: str) -> AccessStep | None:

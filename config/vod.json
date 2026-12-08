@@ -2,6 +2,16 @@
   "_comment": "Video on demand library. Each provider has an allowlist ('allow'/'deny', shell-style patterns matched against the show's id or title; an empty 'allow' shows nothing). See README > Video on demand.",
   "enabled": true,
   "sync_interval_minutes": 30,
+  "sponsor": {
+    "enabled": false,
+    "title": "החסות שלנו",
+    "text": "",
+    "image_url": "",
+    "link_url": "",
+    "link_label": "למידע נוסף",
+    "min_seconds": 0
+  },
+  "retrieval_timeout_seconds": 180,
   "providers": [
     {
       "id": "channel",
@@ -28,7 +38,9 @@
         "sponsor_seconds": 10,
         "expiring_hours": 0,
         "min_seconds": 20,
-        "max_seconds": 35
+        "max_seconds": 35,
+        "retrieval_seconds": 0,
+        "retrieval_fail_every": 0
       },
       "enabled": false
     },
