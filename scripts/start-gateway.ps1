@@ -26,9 +26,14 @@ if (Test-Path $tailscale) {
     & $tailscale funnel --bg $port | Out-Null
 }
 
+# Restart with a growing pause (10 s, 20 s, 40 s ... up to 10 min) if it keeps stopping;
+# back to 10 s once a run has lasted 10 minutes. No tight restart loops.
+$wait = 10
 while ($true) {
-    Add-Content $log "$(Get-Date -Format s) starting gateway"
-    python -m app.gateway *>> $log
-    Add-Content $log "$(Get-Date -Format s) gateway stopped (exit $LASTEXITCODE), restarting in 10 s"
-    Start-Sleep -Seconds 10
+    Add-Content $log "$(Get-Date -Format s) starting gateway" -Encoding utf8
+    $started = Get-Date
+    & python -m app.gateway 2>&1 | ForEach-Object { "$_" } | Add-Content $log -Encoding utf8
+    if (((Get-Date) - $started).TotalMinutes -ge 10) { $wait = 10 } else { $wait = [Math]::Min($wait * 2, 600) }
+    Add-Content $log "$(Get-Date -Format s) gateway stopped (exit $LASTEXITCODE), restarting in $wait s" -Encoding utf8
+    Start-Sleep -Seconds $wait
 }

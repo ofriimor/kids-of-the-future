@@ -58,18 +58,26 @@ def find_bn_oria(weight: str):
     return matches[0] if matches else None
 MEDIA_ID_RE = re.compile(r"^[A-Za-z0-9_-]{16,64}$")
 
-CSP = (
-    "default-src 'self'; img-src 'self' data:; media-src 'self'; script-src 'self'; "
-    "style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; "
-    "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
-)
+def build_csp(media_origin: str | None = None) -> str:
+    """The page's Content-Security-Policy. ``media_origin``: the Telegram gateway, when
+    browsers fetch video from it directly (signed links)."""
+    media = f"'self' {media_origin}" if media_origin else "'self'"
+    return (
+        f"default-src 'self'; img-src 'self' data:; media-src {media}; script-src 'self'; "
+        "style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; "
+        "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+    )
+
+
+CSP = build_csp()
 
 
 class SecurityHeadersMiddleware:
     """Pure ASGI middleware (does not buffer streaming responses)."""
 
-    def __init__(self, app: ASGIApp) -> None:
+    def __init__(self, app: ASGIApp, csp: str = CSP) -> None:
         self.app = app
+        self.csp = csp.encode()
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -86,16 +94,18 @@ class SecurityHeadersMiddleware:
                     (b"x-frame-options", b"DENY"),
                 ]
                 if not path.startswith("/api/"):
-                    headers.append((b"content-security-policy", CSP.encode()))
+                    headers.append((b"content-security-policy", self.csp))
                 message["headers"] = headers
             await send(message)
 
         await self.app(scope, receive, _send)
 
 
-def install_common(app: FastAPI) -> None:
+def install_common(app: FastAPI, settings: Settings | None = None) -> None:
     """Middleware, error handlers, the page, fonts and static files (both modes)."""
-    app.add_middleware(SecurityHeadersMiddleware)
+    from app.media_links import gateway_origin
+
+    app.add_middleware(SecurityHeadersMiddleware, csp=build_csp(gateway_origin(settings) if settings else None))
 
     # ------------------------------------------------------------ errors
     @app.exception_handler(StarletteHTTPException)

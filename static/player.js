@@ -327,11 +327,14 @@
       return;
     }
     show(ui.spinner, true);
-    const url = video.currentSrc || video.src;
+    const mediaId = state.mediaId;
     setTimeout(async () => {
       if (!state.live || !state.live.now || !state.live.now.media) return;
-      if (state.live.now.media.url !== new URL(url, location.href).pathname) return;
+      if (state.live.now.media.media_id !== mediaId || state.mediaId !== mediaId) return;
       try {
+        // The newest link: video links are signed and expire, each poll brings a fresh one.
+        const fresh = new URL(state.live.now.media.url, location.href).href;
+        if (video.src !== fresh) video.src = fresh;
         video.load();
         await waitForMetadata();
         seekToLive();

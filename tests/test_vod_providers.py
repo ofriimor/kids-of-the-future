@@ -250,3 +250,41 @@ async def test_channel_catalog(settings, tmp_path):
     assert streamer.calls == [("s1:d2", 3, 10)]
     with pytest.raises(MediaUnavailable):
         await prov.media_info(stored_ep(s1.episodes[0], external_id="s1:gone"))
+
+
+@pytest.mark.anyio
+async def test_channel_catalog_through_the_gateway(settings, tmp_path):
+    """With the gateway: direct signed links for the browser, and a warm-up while the sponsor screen shows."""
+    from pydantic import SecretStr
+
+    from app.catalog import Catalog, CatalogEpisode, save_catalog_file
+    from app.media_links import media_key, verify
+    from app.models import Show
+    from app.vod.providers.channel_catalog import ChannelCatalogProvider
+
+    settings.telegram_gateway_url = "https://gw.example"
+    settings.telegram_gateway_token = SecretStr("t" * 40)
+    path = tmp_path / "catalog.json"
+    save_catalog_file(Catalog(epoch=0, generated_at=0, shows=[Show(id="s1", title="אחת", number=1)], episodes=[
+        CatalogEpisode(id="s1:d1", show_id="s1", season=1, episode=1, duration_seconds=60, message_id=5, doc_id=1,
+                       size=1000, mime_type="video/mp4")]), path)
+
+    class Remote(_Streamer):
+        def __init__(self):
+            super().__init__()
+            self.warmed = []
+
+        async def prefetch(self, ep):
+            self.warmed.append(ep.id)
+
+    remote = Remote()
+    prov = ChannelCatalogProvider(ProviderConfig(id="ch", type="channel_catalog", options={"path": str(path)}),
+                                  ctx(settings, tmp_path), streamer=remote)
+    [show] = await prov.discover()
+    ep = stored_ep(show.episodes[0])
+    assert (await prov.start_retrieval(ep)).state == "ready" and remote.warmed == ["s1:d1"]
+    url = prov.direct_url(ep, 2_000_000_000)
+    assert url.startswith("https://gw.example/m/")
+    assert verify(media_key("t" * 40), url.rsplit("/", 1)[1], 0).message_id == 5
+    settings.gateway_direct_media = False
+    assert prov.direct_url(ep, 2_000_000_000) is None

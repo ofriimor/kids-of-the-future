@@ -120,6 +120,11 @@ class VodProvider(ABC):
         """Has the viewer completed this challenge's step? (Called after they say so.)"""
         return True
 
+    def direct_url(self, episode: StoredEpisode, expires: float) -> str | None:
+        """A signed link the browser can fetch the video from directly (not through
+        this server), or None to stream it through ``/api/vod/media``."""
+        return None
+
     async def start_retrieval(self, episode: StoredEpisode) -> Retrieval:
         """Start preparing the episode. Default: it can be streamed right away."""
         return READY

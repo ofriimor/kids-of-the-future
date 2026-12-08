@@ -21,7 +21,15 @@ from app.catalog import Catalog, CatalogEpisode, load_catalog_file
 from app.providers.base import EpisodeUnavailable, ProviderError
 from app.telegram_stream import TelegramStreamer, shared_streamer
 from app.vod.models import DiscoveredEpisode, DiscoveredShow, StoredEpisode
-from app.vod.providers.base import MediaInfo, MediaUnavailable, ProviderCapabilities, VodProvider, VodProviderError
+from app.vod.providers.base import (
+    READY,
+    MediaInfo,
+    MediaUnavailable,
+    ProviderCapabilities,
+    Retrieval,
+    VodProvider,
+    VodProviderError,
+)
 
 
 class ChannelCatalogOptions(BaseModel):
@@ -117,6 +125,22 @@ class ChannelCatalogProvider(VodProvider):
         if ep is None:
             raise MediaUnavailable("No longer in the channel catalog")
         return ep
+
+    def direct_url(self, episode: StoredEpisode, expires: float) -> str | None:
+        from app.media_links import direct_url
+
+        ep = self._episodes.get(episode.external_id) or (self._load() and self._episodes.get(episode.external_id))
+        if ep is None or not hasattr(self.streamer, "prefetch"):  # only through the gateway
+            return None
+        return direct_url(self.ctx.settings, ep, expires)
+
+    async def start_retrieval(self, episode: StoredEpisode) -> Retrieval:
+        """Ask the gateway to start reading the episode while the sponsor screen is shown."""
+        ep = self._episodes.get(episode.external_id)
+        streamer = self.streamer
+        if ep is not None and hasattr(streamer, "prefetch"):
+            await streamer.prefetch(ep)  # quick and best effort: never delays or fails playback
+        return READY
 
     async def media_info(self, episode: StoredEpisode) -> MediaInfo:
         ep = self._episode(episode)
