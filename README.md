@@ -275,21 +275,23 @@ git push                                 # Vercel redeploys by itself
 
 Only MP4 episodes are used on Vercel: it can't convert other formats.
 
-### 2. Give Vercel its own Telegram login
+### 2. Run the Telegram gateway
 
-Use a **separate** login for Vercel, so the local app and Vercel never share
-one (Telegram can cancel a login used from two places at once):
+Vercel never logs in to Telegram itself. Telegram ends a login that is used
+from two network addresses at once (AuthKeyDuplicatedError), and every Vercel
+instance has its own address; old and new instances also overlap during a
+deploy. So one always-on machine runs the **Telegram gateway**, the only
+process that uses the login, and Vercel asks it for the video:
 
 ```powershell
-$env:RKTV_TELEGRAM_SESSION = ".telegram/vercel.session"
-python -m scripts.telegram_login             # phone + code (a new "device")
-python -m scripts.telegram_export_session    # prints the secret string
-Remove-Item Env:RKTV_TELEGRAM_SESSION
+python -m scripts.telegram_login       # once, on the gateway machine (phone + code)
+python -m app.gateway                  # listens on 127.0.0.1:8787; only one can run per login
+tailscale funnel --bg 8787             # a fixed public https address for it (free)
 ```
 
-Never paste that string into the repository, a chat, or anywhere public: it
-gives full access to your Telegram account. To revoke it: Telegram >
-Settings > Devices.
+Set `RKTV_TELEGRAM_GATEWAY_TOKEN` (32+ random characters) in that machine's
+`.env`. `scripts/start-gateway.ps1` starts the gateway and keeps it running
+(see the comments inside to start it automatically at sign-in).
 
 ### 3. Set the secrets on Vercel
 
@@ -300,16 +302,18 @@ Vercel > your project > **Settings > Environment Variables** (Production):
 | `RKTV_TELEGRAM_API_ID` | from `.env` |
 | `RKTV_TELEGRAM_API_HASH` | from `.env` |
 | `RKTV_TELEGRAM_BOT` | from `.env` |
-| `RKTV_TELEGRAM_SESSION_STRING` | the string from step 2 |
+| `RKTV_TELEGRAM_GATEWAY_URL` | the gateway's https address |
+| `RKTV_TELEGRAM_GATEWAY_TOKEN` | the same secret as in the gateway's `.env` |
 
-Then **Deployments > ... > Redeploy** (environment variables apply to new
-deployments only).
+Don't set `RKTV_TELEGRAM_SESSION_STRING` on Vercel. It isn't used there
+anymore. Then **Deployments > ... > Redeploy** (environment variables apply to
+new deployments only). `/health?telegram=1` shows whether the site can reach
+Telegram through the gateway.
 
 ### Limits to know
 
-* **Telegram login.** Several Vercel instances may use the login at the same
-  time from different addresses. If Telegram ever cancels it (the page then
-  shows "Telegram is not reachable"), repeat step 2 and update the variable.
+* **The gateway machine must be on.** When it's off or offline, the site shows
+  "אין קליטה" until it's back; nothing else breaks.
 * **Bandwidth.** Every viewer's video passes through Vercel (roughly 0.5-1 GB
   per viewer per hour). The free Hobby plan includes 100 GB a month.
 * **Seeking/buffering.** Each piece comes from Telegram on demand, so the

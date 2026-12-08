@@ -90,6 +90,7 @@ class VodService:
         if not secret and self.stateless:
             # Every instance must sign the same way: derive the key from a secret Vercel already has.
             base = (settings.telegram_session_string.get_secret_value()
+                    or settings.telegram_gateway_token.get_secret_value()
                     or settings.admin_token.get_secret_value()).encode()
             if base:
                 secret = hmac.new(base, b"rktv-vod-link-signing", hashlib.sha256).hexdigest().encode()
