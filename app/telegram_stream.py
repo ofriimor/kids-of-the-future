@@ -31,11 +31,21 @@ MESSAGE_TTL = 30 * 60  # re-read the message after this long (file references ex
 _SHARED: "TelegramStreamer | None" = None
 
 
-def shared_streamer(settings: Settings, catalog: Catalog) -> "TelegramStreamer":
-    """One streamer (one Telegram connection) per process, for the live channel and VOD."""
+def shared_streamer(settings: Settings, catalog: Catalog):
+    """One streamer per process, for the live channel and VOD.
+
+    Serverless (Vercel): always through the Telegram gateway (``app.gateway``),
+    never a direct connection. Many instances sharing one login from different
+    addresses make Telegram end it (AuthKeyDuplicatedError).
+    """
     global _SHARED
     if _SHARED is None:
-        _SHARED = TelegramStreamer(settings, catalog)
+        if settings.telegram_gateway_url or (settings.serverless and not settings.telegram_direct_on_serverless):
+            from app.telegram_remote import RemoteStreamer
+
+            _SHARED = RemoteStreamer(settings, catalog)
+        else:
+            _SHARED = TelegramStreamer(settings, catalog)
     return _SHARED
 
 

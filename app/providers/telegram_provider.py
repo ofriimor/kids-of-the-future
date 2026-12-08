@@ -76,6 +76,9 @@ class TelethonGateway:
         if self.client is not None and self.client.is_connected():
             return
         s = self.settings
+        if s.serverless and not s.telegram_direct_on_serverless:
+            # Serverless instances each have their own address: a shared login gets revoked.
+            raise ProviderError("No direct Telegram connections on a serverless host: use the gateway")
         if not s.telegram_api_id or not s.telegram_api_hash.get_secret_value():
             raise ProviderError("Set RKTV_TELEGRAM_API_ID and RKTV_TELEGRAM_API_HASH in .env")
         from telethon import TelegramClient

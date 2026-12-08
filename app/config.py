@@ -76,6 +76,17 @@ class Settings(BaseModel):
     # For cloud hosting: the same login as a secret string (python -m scripts.telegram_export_session).
     # When set, it is used instead of the session file.
     telegram_session_string: SecretStr = SecretStr("")
+    # Telegram gateway (see app/gateway.py). Telegram ends a login that is used
+    # from two network addresses at once (AuthKeyDuplicatedError), and every
+    # Vercel instance has its own address. So on Vercel, Telegram is reached
+    # only through one gateway process that owns the login.
+    telegram_gateway_url: str = Field("", pattern=r"^(|https?://[^\s]+)$")
+    telegram_gateway_token: SecretStr = SecretStr("")  # shared secret, at least 32 characters
+    # Let serverless instances use a Telegram login directly. Unsafe with more
+    # than one instance; for single-instance hosts and tests only.
+    telegram_direct_on_serverless: bool = False
+    gateway_port: int = Field(8787, ge=1, le=65535)
+    gateway_max_concurrent: int = Field(6, ge=1, le=64)
     telegram_bot: str = Field("", pattern=r"^(|@?[A-Za-z][A-Za-z0-9_]{2,63}|-?\d{1,20})$")
     telegram_catalog_command: str = Field("/normal", pattern=r"^/[A-Za-z0-9_]{1,64}$")
     telegram_command_interval_seconds: float = Field(3.0, ge=0)  # pacing between bot commands

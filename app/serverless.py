@@ -33,7 +33,7 @@ from app.models import (
     SlotView,
 )
 from app.providers.base import EpisodeUnavailable, ProviderError
-from app.telegram_stream import TelegramStreamer, shared_streamer
+from app.telegram_stream import TelegramStreamer, shared_streamer  # TelegramStreamer or RemoteStreamer
 from app.timetable import Timetable
 
 log = logging.getLogger("retro_kids_tv.serverless")
@@ -124,6 +124,8 @@ def create_serverless_app(
         raw = settings.telegram_session_string.get_secret_value().strip()
         fingerprint = hashlib.sha256(raw.encode()).hexdigest()[:8] if raw else None
         try:
+            if hasattr(streamer, "check"):  # through the gateway
+                return await asyncio.wait_for(streamer.check(), 30), fingerprint
             gw = await asyncio.wait_for(streamer._connected(), 20)
             await asyncio.wait_for(gw._guard(gw.client.get_me()), 20)
             return "ok", fingerprint

@@ -100,10 +100,12 @@ def install_common(app: FastAPI) -> None:
     # ------------------------------------------------------------ errors
     @app.exception_handler(StarletteHTTPException)
     async def http_error(_: Request, exc: StarletteHTTPException):
+        # Errors are never cached: right after a deploy an old instance may still
+        # answer 404 for a new file, and a cached 404 would outlive the deploy.
         return JSONResponse(
             {"error": _error_name(exc.status_code), "detail": exc.detail},
             status_code=exc.status_code,
-            headers=getattr(exc, "headers", None),
+            headers={"cache-control": "no-store", **(getattr(exc, "headers", None) or {})},
         )
 
     @app.exception_handler(RequestValidationError)

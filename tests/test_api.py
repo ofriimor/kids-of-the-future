@@ -227,3 +227,8 @@ def test_apple_touch_icon_and_home_screen_name(client):
     manifest = json.loads(r.content)
     assert manifest["name"] == manifest["short_name"] == "הילדים של העתיד"
     assert {"src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png"} in manifest["icons"]
+
+
+def test_errors_are_never_cached(client):
+    r = client.get("/static/no-such-file.png")
+    assert r.status_code == 404 and r.headers["cache-control"] == "no-store"
