@@ -86,7 +86,14 @@ class Settings(BaseModel):
     # than one instance; for single-instance hosts and tests only.
     telegram_direct_on_serverless: bool = False
     gateway_port: int = Field(8787, ge=1, le=65535)
-    gateway_max_concurrent: int = Field(6, ge=1, le=64)
+    # Downloads from Telegram at once; more requests wait up to gateway_queue_seconds.
+    gateway_max_concurrent: int = Field(24, ge=1, le=128)
+    gateway_queue_seconds: float = Field(15.0, gt=0, le=120)
+    gateway_cache_mb: int = Field(256, ge=0, le=4096)  # recently read video blocks kept in memory
+    gateway_response_mb: int = Field(16, ge=1, le=64)  # largest piece per browser request
+    # Browsers fetch the video straight from the gateway (signed links), not through Vercel.
+    gateway_direct_media: bool = True
+    site_origin: str = Field("https://kids-of-the-future-gold.vercel.app", pattern=r"^https?://[^/\s]+$")
     telegram_bot: str = Field("", pattern=r"^(|@?[A-Za-z][A-Za-z0-9_]{2,63}|-?\d{1,20})$")
     telegram_catalog_command: str = Field("/normal", pattern=r"^/[A-Za-z0-9_]{1,64}$")
     telegram_command_interval_seconds: float = Field(3.0, ge=0)  # pacing between bot commands

@@ -80,6 +80,17 @@ class RemoteStreamer:
             raise ProviderError(f"Telegram gateway stream failed: {type(exc).__name__}") from None
         return _relay(first, chunks, resp)
 
+    async def prefetch(self, ep: CatalogEpisode) -> None:
+        """Ask the gateway to start reading the episode (best effort, returns quickly)."""
+        if not self.configured:
+            return
+        params = {"id": ep.id, "show_id": ep.show_id, "message_id": ep.message_id, "doc_id": ep.doc_id,
+                  "size": ep.size}
+        try:
+            await self._http().post("/v1/prefetch", params=params, timeout=3.0)
+        except httpx.HTTPError:
+            pass
+
     async def check(self) -> str:
         """"ok", or why Telegram can't be reached (for /health?telegram=1)."""
         if not self.configured:

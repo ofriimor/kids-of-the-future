@@ -1,0 +1,138 @@
+"""Block cache for the Telegram gateway.
+
+Video is read from Telegram in aligned 512 KB blocks. The gateway keeps
+recently read blocks in memory (bounded, least recently used out first), so:
+
+* viewers of the same episode share downloads (the live channel: everyone
+  watches the same episode at nearly the same point);
+* two requests for the same block at the same time cause one download
+  (in-flight deduplication);
+* the next block is fetched while the current one is sent (read-ahead), and
+  the warm-up done during the sponsor screen isn't downloaded twice.
+
+Failures are never cached; a cancelled viewer doesn't cancel a download that
+another viewer is waiting for.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+from collections import OrderedDict
+from collections.abc import AsyncIterator, Awaitable, Callable
+
+from app.catalog import CatalogEpisode
+from app.providers.base import ProviderError
+from app.telegram_stream import BLOCK, TelegramStreamer, _ReferenceExpired
+
+
+class BlockCache:
+    def __init__(self, max_bytes: int) -> None:
+        self.max_bytes = max_bytes
+        self._blocks: OrderedDict[tuple, bytes] = OrderedDict()
+        self._inflight: dict[tuple, asyncio.Task] = {}
+        self.size = 0
+        self.hits = self.misses = self.shared = 0
+
+    def _store(self, key: tuple, data: bytes) -> None:
+        if self.max_bytes <= 0 or len(data) > self.max_bytes:
+            return
+        old = self._blocks.pop(key, None)
+        if old is not None:
+            self.size -= len(old)
+        self._blocks[key] = data
+        self.size += len(data)
+        while self.size > self.max_bytes:
+            _, dropped = self._blocks.popitem(last=False)
+            self.size -= len(dropped)
+
+    def start(self, key: tuple, loader: Callable[[], Awaitable[bytes]]) -> asyncio.Task | None:
+        """Make sure the block is being fetched (or is cached). Returns the task, if any."""
+        if key in self._blocks:
+            return None
+        task = self._inflight.get(key)
+        if task is None:
+            async def run() -> bytes:
+                try:
+                    data = await loader()
+                    self._store(key, data)
+                    return data
+                finally:
+                    self._inflight.pop(key, None)
+
+            task = asyncio.create_task(run())
+            task.add_done_callback(lambda t: t.cancelled() or t.exception())  # read-ahead nobody awaits
+            self._inflight[key] = task
+        return task
+
+    async def get(self, key: tuple, loader: Callable[[], Awaitable[bytes]]) -> bytes:
+        data = self._blocks.get(key)
+        if data is not None:
+            self._blocks.move_to_end(key)
+            self.hits += 1
+            return data
+        if key in self._inflight:
+            self.shared += 1
+        else:
+            self.misses += 1
+        task = self.start(key, loader)
+        # shield: a viewer who leaves doesn't cancel a download others may be waiting for
+        return await asyncio.shield(task) if task is not None else self._blocks[key]
+
+    def stats(self) -> dict:
+        return {"cache_mb": round(self.size / 1048576, 1), "cache_limit_mb": round(self.max_bytes / 1048576),
+                "blocks": len(self._blocks), "hits": self.hits, "misses": self.misses, "shared": self.shared,
+                "inflight": len(self._inflight)}
+
+
+class CachingStreamer(TelegramStreamer):
+    """TelegramStreamer that reads through a BlockCache, one block ahead."""
+
+    def __init__(self, settings, catalog, cache: BlockCache) -> None:
+        super().__init__(settings, catalog)
+        self.cache = cache
+
+    async def _download_block(self, gw, msg, ep: CatalogEpisode, index: int) -> bytes:
+        from telethon import errors
+
+        it = gw.client.iter_download(msg.document, offset=index * BLOCK, request_size=BLOCK, limit=1,
+                                     file_size=ep.size)
+        try:
+            async for chunk in it:
+                return bytes(chunk)
+            return b""
+        except errors.FileReferenceExpiredError:
+            raise _ReferenceExpired() from None
+        except errors.FloodWaitError as exc:
+            raise ProviderError(f"Telegram rate limit: wait {exc.seconds}s") from None
+        except errors.RPCError as exc:
+            raise ProviderError(f"Telegram error: {type(exc).__name__}") from None
+        except (ConnectionError, OSError, asyncio.TimeoutError) as exc:
+            raise ProviderError(f"Telegram connection problem: {type(exc).__name__}") from None
+        finally:
+            with contextlib.suppress(Exception):
+                await it.close()
+
+    def _loader(self, gw, msg, ep: CatalogEpisode, index: int):
+        return lambda: self._download_block(gw, msg, ep, index)
+
+    async def _iter_range(self, msg, ep: CatalogEpisode, start: int, end: int) -> AsyncIterator[bytes]:
+        gw = await self._connected()
+        first, last = start // BLOCK, end // BLOCK
+        for index in range(first, last + 1):
+            if index + 1 <= last or index + 1 < -(-ep.size // BLOCK):  # read ahead (also past this response)
+                self.cache.start((ep.doc_id, index + 1), self._loader(gw, msg, ep, index + 1))
+            data = await self.cache.get((ep.doc_id, index), self._loader(gw, msg, ep, index))
+            base = index * BLOCK
+            lo, hi = max(start, base) - base, min(end + 1, base + len(data)) - base
+            if hi <= lo:
+                break
+            yield data[lo:hi]
+
+    async def warm(self, ep: CatalogEpisode, blocks: int = 2) -> None:
+        """Fetch the start of an episode into the cache (during the sponsor screen)."""
+        msg = await self._message(ep)
+        gw = await self._connected()
+        tasks = [self.cache.start((ep.doc_id, i), self._loader(gw, msg, ep, i))
+                 for i in range(min(blocks, -(-ep.size // BLOCK)))]
+        await asyncio.gather(*(t for t in tasks if t is not None), return_exceptions=True)

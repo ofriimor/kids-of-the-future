@@ -34,12 +34,14 @@ from app.models import (
 )
 from app.providers.base import EpisodeUnavailable, ProviderError
 from app.telegram_stream import TelegramStreamer, shared_streamer  # TelegramStreamer or RemoteStreamer
+from app.media_links import direct_url
 from app.timetable import Timetable
 
 log = logging.getLogger("retro_kids_tv.serverless")
 
 MSG_NO_CATALOG = "אין עדיין רשימת פרקים"
 MSG_NOT_CONFIGURED = "השידור עוד לא הוגדר"
+LIVE_LINK_SECONDS = 6 * 3600  # signed gateway links: longer than any episode; each poll gets a fresh one
 
 
 def create_serverless_app(
@@ -63,7 +65,7 @@ def create_serverless_app(
     max_range = settings.serverless_range_mb * 1024 * 1024
 
     app = FastAPI(title="Retro Kids TV", version="2.0.0")
-    install_common(app)
+    install_common(app, settings)
     from app.vod.api import build_vod_router
 
     from app.vod.service import VodService
@@ -112,7 +114,8 @@ def create_serverless_app(
                     offset_seconds=round(offset, 2),
                     progress=round(offset / dur, 4),
                     media_state=MediaState.READY,
-                    media=MediaInfo(media_id=ep.media_id, url=f"/api/media/{ep.media_id}"),
+                    media=MediaInfo(media_id=ep.media_id,
+                                    url=direct_url(settings, ep, now + LIVE_LINK_SECONDS) or f"/api/media/{ep.media_id}"),
                 )
             )
         return out
@@ -148,6 +151,28 @@ def create_serverless_app(
             workspace_bytes=0,
             font_installed=find_bn_oria("regular") is not None,
         )
+
+    # ------------------------------------------------------------ public status (green/red only)
+    status_cache: dict = {}
+
+    @app.get("/api/status")
+    async def public_status():
+        now = time.monotonic()
+        if status_cache.get("at", -1e9) + 30 < now:  # at most one gateway check per 30 s per instance
+            state = await telegram_check() if streamer.configured else ("not configured", None)
+            tg = state[0]
+            gateway_up = streamer.configured and "not reachable" not in tg and "answered" not in tg
+            status_cache.update(at=now, body={"site": True, "gateway": bool(gateway_up), "telegram": tg == "ok",
+                                              "episodes": len(by_media_id)})
+        return JSONResponse(status_cache["body"], headers={"cache-control": "no-store"})
+
+    @app.get("/status", include_in_schema=False)
+    async def status_page():
+        from fastapi.responses import FileResponse
+
+        from app.main import STATIC_DIR
+
+        return FileResponse(STATIC_DIR / "status.html", headers={"cache-control": "no-cache"})
 
     @app.get("/api/channel/live", response_model=LiveResponse)
     async def live():

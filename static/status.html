@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>מצב האתר - הילדים של העתיד</title>
+  <link rel="icon" href="/static/favicon.png" type="image/png">
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/pages.css">
+</head>
+<body class="page">
+  <main class="page-card status-card">
+    <h1 class="status-title">מצב האתר</h1>
+    <ul class="status-list">
+      <li><span class="status-dot" data-key="site"></span>האתר</li>
+      <li><span class="status-dot" data-key="gateway"></span>שרת הווידאו</li>
+      <li><span class="status-dot" data-key="telegram"></span>החיבור לטלגרם</li>
+    </ul>
+    <p class="status-summary" id="summary" aria-live="polite">בודקים…</p>
+    <p class="status-time" id="time"></p>
+  </main>
+  <script src="/static/status.js" defer></script>
+</body>
+</html>
