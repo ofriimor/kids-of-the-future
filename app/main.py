@@ -115,6 +115,18 @@ def install_common(app: FastAPI) -> None:
     async def index():
         return FileResponse(STATIC_DIR / "index.html", headers={"cache-control": "no-cache"})
 
+    # iOS "Add to Home Screen" also looks for these at the site root.
+    @app.get("/apple-touch-icon.png", include_in_schema=False)
+    @app.get("/apple-touch-icon-precomposed.png", include_in_schema=False)
+    async def apple_touch_icon():
+        return FileResponse(STATIC_DIR / "apple-touch-icon.png", media_type="image/png",
+                            headers={"cache-control": "public, max-age=86400"})
+
+    @app.get("/site.webmanifest", include_in_schema=False)
+    async def web_manifest():
+        return FileResponse(STATIC_DIR / "site.webmanifest", media_type="application/manifest+json",
+                            headers={"cache-control": "public, max-age=3600"})
+
     @app.get("/fonts/bn-oria/{weight}", include_in_schema=False)
     async def bn_oria(weight: str):
         if weight not in ("regular", "bold"):

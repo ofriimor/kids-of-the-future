@@ -39,6 +39,10 @@ def test_shipped_vod_config_is_valid():
     cfg = load_vod_config(Path(__file__).parent.parent / "config" / "vod.json")
     assert cfg is not None and {p.type for p in cfg.providers} == {"channel_catalog", "mock", "local_folder", "telegram_channel"}
     assert [p.id for p in cfg.providers if p.enabled] == ["channel"]
+    # The site's own sponsor screen is on, with the site's existing logo and a short minimum time
+    assert cfg.sponsor.enabled and cfg.sponsor.title == "הילדים של העתיד"
+    assert cfg.sponsor.image_url == "/static/logo.png" and 0 < cfg.sponsor.min_seconds <= 10
+    assert (Path(__file__).parent.parent / "static" / "logo.png").exists()
 
 
 def test_vod_config_rejects_duplicates(tmp_path):

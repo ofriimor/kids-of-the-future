@@ -3,13 +3,13 @@
   "enabled": true,
   "sync_interval_minutes": 30,
   "sponsor": {
-    "enabled": false,
-    "title": "החסות שלנו",
-    "text": "",
-    "image_url": "",
+    "enabled": true,
+    "title": "הילדים של העתיד",
+    "text": "המקום האמיתי · הפרק שלכם מיד מתחיל",
+    "image_url": "/static/logo.png",
     "link_url": "",
     "link_label": "למידע נוסף",
-    "min_seconds": 0
+    "min_seconds": 5
   },
   "retrieval_timeout_seconds": 180,
   "providers": [
