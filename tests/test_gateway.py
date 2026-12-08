@@ -211,3 +211,11 @@ def test_serverless_site_plays_through_the_gateway(gw_settings, gateway, telegra
     telegram.fail = ProviderError("down")
     r = c.get(f"/api/media/{ep.media_id}", headers={"Range": "bytes=0-9"})
     assert r.status_code == 503 and r.headers["retry-after"] == "3"
+
+
+def test_gateway_slows_down_guessing(gateway):
+    c = TestClient(gateway)
+    codes = [c.get("/v1/health", headers={"Authorization": f"Bearer guess{i}"}).status_code for i in range(25)]
+    assert codes[:20] == [401] * 20 and set(codes[20:]) == {429}
+    assert c.get("/health").status_code == 200  # liveness stays open
+    assert c.get("/v1/health", headers=AUTH).status_code == 200  # the real secret still works
