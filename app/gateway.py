@@ -42,6 +42,7 @@ log = logging.getLogger("rktv.gateway")
 
 MIN_TOKEN = 32
 MAX_RANGE = 64 * 1024 * 1024
+FAIL_WINDOW, MAX_FAILURES = 60, 20  # rejected requests per minute before the gateway stops answering them
 
 
 def create_gateway_app(settings: Settings, *, streamer=None, catalog: Catalog | None = None) -> FastAPI:
@@ -67,10 +68,19 @@ def create_gateway_app(settings: Settings, *, streamer=None, catalog: Catalog | 
     app = FastAPI(title="Retro Kids TV - Telegram gateway", docs_url=None, redoc_url=None, openapi_url=None,
                   lifespan=lifespan)
 
+    failures: list[float] = []  # times of recent rejected requests (all clients: behind a tunnel they share one address)
+
     def authorized(authorization: str = Header("")) -> None:
         scheme, _, given = authorization.partition(" ")
-        if scheme.lower() != "bearer" or not hmac.compare_digest(given.encode(), token.encode()):
-            raise HTTPException(401, "Unauthorized")
+        if scheme.lower() == "bearer" and hmac.compare_digest(given.encode(), token.encode()):
+            return  # the site is never locked out by someone else's failed attempts
+        now = time.monotonic()
+        while failures and now - failures[0] > FAIL_WINDOW:
+            failures.pop(0)
+        if len(failures) >= MAX_FAILURES:
+            raise HTTPException(429, "Too many failed requests", headers={"Retry-After": str(FAIL_WINDOW)})
+        failures.append(now)
+        raise HTTPException(401, "Unauthorized")
 
     @app.get("/health")
     async def health():
