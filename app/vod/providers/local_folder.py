@@ -27,7 +27,7 @@ from pydantic import BaseModel
 from app.config import PROJECT_ROOT
 from app.mp4info import mp4_duration
 from app.vod.models import DiscoveredEpisode, DiscoveredShow, StoredEpisode, StoredShow
-from app.vod.providers.base import MediaInfo, MediaUnavailable, VodProvider, VodProviderError
+from app.vod.providers.base import MediaInfo, MediaUnavailable, ProviderCapabilities, VodProvider, VodProviderError
 from app.vod.providers.files import iter_file_range
 
 log = logging.getLogger(__name__)
@@ -75,6 +75,7 @@ def _read_json(path: Path) -> dict:
 
 class LocalFolderProvider(VodProvider):
     type = "local_folder"
+    capabilities = ProviderCapabilities(official_api=True, server_retrieval=True)
 
     def __init__(self, config, ctx) -> None:
         super().__init__(config, ctx)

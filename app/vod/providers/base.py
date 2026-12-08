@@ -13,6 +13,12 @@ Rules every provider follows:
 * Never bypass advertising, DRM or access controls. If the source requires an
   interactive step, return it from ``access_step``: the viewer completes it
   themselves and ``verify_access`` checks it with the source.
+
+Asynchronous retrieval: a source that needs time before an episode can be
+streamed (a server-side job, a file being fetched or transcoded) implements
+``start_retrieval`` / ``check_retrieval``. The site shows its *own* sponsor
+screen meanwhile and starts the player when ``check_retrieval`` says "ready".
+A source's mandatory ad belongs in ``access_step``, never in a retrieval job.
 """
 
 from __future__ import annotations
@@ -42,6 +48,31 @@ class MediaUnavailable(VodProviderError):
     """The episode can't be served (deleted, expired, access withdrawn). No retry."""
 
 
+@dataclass(frozen=True)
+class ProviderCapabilities:
+    """What a source supports, as declared by its provider (shown in the admin page)."""
+    official_api: bool = False         # a documented, supported interface (not a scraped UI)
+    server_retrieval: bool = True      # this server may fetch the media itself
+    async_retrieval: bool = False      # episodes need a preparation job (see start_retrieval)
+    viewer_step: bool = False          # some episodes need a step the viewer completes themselves
+    partner_ads: bool = False          # the source accepts this site's own ads instead of its own
+    expiring_urls: bool = False        # the source's media references expire and must be refreshed
+
+
+@dataclass
+class Retrieval:
+    """State of an episode's preparation job."""
+    state: str  # "ready" | "pending" | "failed"
+    ticket: str = ""  # the provider's job reference (opaque, short, no secrets)
+    retry_after: float = 2.0  # seconds until the next check
+    progress: float | None = None  # 0..1, when the source reports it
+    message: str = ""
+    retryable: bool = True  # for "failed": may the viewer try again?
+
+
+READY = Retrieval("ready")
+
+
 @dataclass
 class ProviderContext:
     settings: Settings
@@ -56,6 +87,7 @@ class MediaInfo:
 
 class VodProvider(ABC):
     type: ClassVar[str] = "base"
+    capabilities: ClassVar[ProviderCapabilities] = ProviderCapabilities()
 
     def __init__(self, config: ProviderConfig, ctx: ProviderContext) -> None:
         self.config = config
@@ -87,6 +119,14 @@ class VodProvider(ABC):
     async def verify_access(self, episode: StoredEpisode, challenge: dict) -> bool:
         """Has the viewer completed this challenge's step? (Called after they say so.)"""
         return True
+
+    async def start_retrieval(self, episode: StoredEpisode) -> Retrieval:
+        """Start preparing the episode. Default: it can be streamed right away."""
+        return READY
+
+    async def check_retrieval(self, episode: StoredEpisode, ticket: str, started_at: float) -> Retrieval:
+        """Poll a job started by ``start_retrieval``. Must be cheap: it's called every few seconds."""
+        return READY
 
     async def aclose(self) -> None:
         return None

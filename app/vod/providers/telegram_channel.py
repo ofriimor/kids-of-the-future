@@ -32,7 +32,7 @@ from app.providers.telegram_parsing import parse_season_episode
 from app.providers.telegram_provider import FloodWait, TelethonGateway
 from app.telegram_stream import _ReferenceExpired, iter_document_range
 from app.vod.models import DiscoveredEpisode, DiscoveredShow, StoredEpisode
-from app.vod.providers.base import MediaInfo, MediaUnavailable, ProviderRateLimited, VodProvider, VodProviderError
+from app.vod.providers.base import MediaInfo, MediaUnavailable, ProviderCapabilities, ProviderRateLimited, VodProvider, VodProviderError
 
 HASHTAG = re.compile(r"#([\w֐-׿]{1,64})")
 PALETTE = ["#6a2bc4", "#ff7a1a", "#4f9e00", "#27b7d3", "#ff4f9a", "#3b1478"]
@@ -64,6 +64,7 @@ def caption_title(caption: str) -> str:
 
 class TelegramChannelProvider(VodProvider):
     type = "telegram_channel"
+    capabilities = ProviderCapabilities(official_api=True, server_retrieval=True, expiring_urls=True)
 
     def __init__(self, config, ctx, gateway: TelethonGateway | None = None) -> None:
         super().__init__(config, ctx)

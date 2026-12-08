@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import dataclasses
 import hashlib
 import hmac
 import logging
@@ -25,14 +26,16 @@ from app.vod.models import (
     CatalogResponse,
     EpisodeView,
     PlayResponse,
+    PreparingView,
     SeasonView,
     ShowCard,
     ShowDetail,
+    SponsorView,
     StoredEpisode,
     StoredShow,
 )
 from app.vod.providers import build_vod_provider
-from app.vod.providers.base import MediaInfo, ProviderContext, VodProvider
+from app.vod.providers.base import MediaInfo, ProviderContext, Retrieval, VodProvider
 from app.vod.store import VodStore
 from app.vod.sync import SyncService
 from app.vod.tokens import TokenSigner
@@ -51,6 +54,18 @@ class ReadOnly(Exception):
 
 
 CHALLENGE_TTL = 3600
+
+
+class RetrievalFailed(Exception):
+    """The episode could not be prepared (the source said so, or it took too long)."""
+
+    def __init__(self, message: str, *, retryable: bool = True, timeout: bool = False) -> None:
+        super().__init__(message)
+        self.retryable = retryable
+        self.timeout = timeout
+
+
+MIN_POLL, MAX_POLL = 1.0, 10.0
 
 
 class AccessPending(Exception):
@@ -227,7 +242,7 @@ class VodService:
                 return PlayResponse(status="access_required", episode=self._episode_view(ep), show_id=show.id,
                                     show_title=show.title, next_episode_id=self._next_episode(ep, show),
                                     challenge_id=cid, access=step)
-        return self._granted(ep, show)
+        return await self._retrieve(ep, show, prov)
 
     def _challenge(self, challenge_id: str, proof: str | None) -> dict | None:
         """The challenge record: a database row, or (serverless) rebuilt from signed values."""
@@ -272,7 +287,76 @@ class VodService:
             raise AccessPending(max(0.0, (step.min_wait_seconds if step else 0) - waited))
         if not self.stateless:  # single use (serverless: the step simply expires after an hour)
             self.store.mark_challenge(challenge_id, "verified_at", self.clock())
-        return self._granted(ep, show)
+        return await self._retrieve(ep, show, prov)
+
+    # ------------------------------------------------------------ asynchronous retrieval
+    # Sources that need time to prepare an episode: the viewer gets a job id
+    # (a signed value, so it works on any serverless instance) and polls it,
+    # while the page shows the site's own sponsor screen. Once the provider
+    # says "ready" (and the sponsor's minimum time is over) the poll returns
+    # a playback link like ``play`` does.
+    def _sponsor(self) -> SponsorView | None:
+        sp = self.config.sponsor
+        if not sp.enabled:
+            return None
+
+        def safe(url: str, *, same_site: bool) -> str | None:
+            if url.startswith("https://") or (same_site and url.startswith("/") and not url.startswith("//")):
+                return url
+            return None
+
+        return SponsorView(title=sp.title, text=sp.text, image_url=safe(sp.image_url, same_site=True),
+                           link_url=safe(sp.link_url, same_site=False), link_label=sp.link_label)
+
+    def _preparing(self, ep: StoredEpisode, show: StoredShow, job_id: str, started: float,
+                   r: Retrieval, *, ready: bool = False) -> PlayResponse:
+        sp = self.config.sponsor
+        show_until = started + sp.min_seconds if sp.enabled and sp.min_seconds else None
+        poll = min(MAX_POLL, max(MIN_POLL, r.retry_after))
+        if ready and show_until:
+            poll = max(0.2, min(poll, show_until - self.clock()))
+        return PlayResponse(
+            status="preparing", episode=self._episode_view(ep), show_id=show.id, show_title=show.title,
+            next_episode_id=self._next_episode(ep, show),
+            preparing=PreparingView(job_id=job_id, server_time=self.clock(), poll_after_seconds=round(poll, 2), started_at=started,
+                                    timeout_at=started + self.config.retrieval_timeout_seconds, ready=ready,
+                                    show_until=show_until, progress=r.progress, message=r.message,
+                                    sponsor=self._sponsor()))
+
+    def _settle(self, ep, show, job_id: str, started: float, r: Retrieval) -> PlayResponse:
+        if r.state == "failed":
+            raise RetrievalFailed(r.message or "The source could not prepare this episode", retryable=r.retryable)
+        if r.state == "ready":
+            sp = self.config.sponsor
+            if sp.enabled and self.clock() < started + sp.min_seconds:
+                return self._preparing(ep, show, job_id, started, r, ready=True)
+            return self._granted(ep, show)
+        if r.state != "pending":
+            raise RetrievalFailed(f"Unknown retrieval state {r.state!r}")
+        return self._preparing(ep, show, job_id, started, r)
+
+    async def _retrieve(self, ep: StoredEpisode, show: StoredShow, prov: VodProvider) -> PlayResponse:
+        r = await prov.start_retrieval(ep)
+        if r.state == "ready" and not self.config.sponsor.enabled:
+            return self._granted(ep, show)  # nothing to wait for: play right away
+        if "|" in r.ticket:
+            raise RetrievalFailed("Invalid retrieval ticket from the provider", retryable=False)
+        started = float(int(self.clock()))
+        job_id = self.signer.seal("j", ep.id, r.ticket, started)
+        return self._settle(ep, show, job_id, started, r)
+
+    async def job(self, job_id: str) -> PlayResponse:
+        fields = self.signer.unseal(job_id, "j", 3)
+        if fields is None:
+            raise VodNotFound("job")
+        episode_id, ticket, started = fields[0], fields[1], float(fields[2])
+        if self.clock() - started > CHALLENGE_TTL:
+            raise VodNotFound("job")
+        ep, show, prov = self._resolve(episode_id)
+        if self.clock() > started + self.config.retrieval_timeout_seconds:
+            raise RetrievalFailed("The episode took too long to prepare", timeout=True)
+        r = await prov.check_retrieval(ep, ticket, started)
+        return self._settle(ep, show, job_id, started, r)
 
     def episode_for_token(self, token: str) -> tuple[StoredEpisode, VodProvider]:
         episode_id = self.signer.verify(token, self.clock(), self.epoch)
@@ -312,6 +396,8 @@ class VodService:
                 "id": pc.id, "type": pc.type, "title": pc.title or pc.id, "license": pc.license,
                 "enabled": pc.enabled, "running": pc.id in self.providers,
                 "allow": pc.allow, "deny": pc.deny, "status": self.store.provider_status(pc.id),
+                "capabilities": (dataclasses.asdict(self.providers[pc.id].capabilities)
+                                 if pc.id in self.providers else None),
             })
         eps_by_show: dict[str, list[StoredEpisode]] = {}
         for e in self.store.episodes():
