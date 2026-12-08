@@ -463,7 +463,7 @@
       const total = Math.max(1, p.show_until - p.started_at);
       pct = Math.min(100, ((now - p.started_at) / total) * 100);
       const left = Math.max(0, Math.ceil(p.show_until - now));
-      status = left > 0 ? `הפרק מוכן, מתחיל בעוד ${left} שניות` : "מתחילים…";
+      status = left > 0 ? `מתחיל בעוד ${left} שניות` : "מתחילים…";
     } else {
       const elapsed = Math.max(0, Math.round(now - p.started_at));
       pct = p.progress != null ? p.progress * 100 : Math.min(90, (elapsed / Math.max(1, p.timeout_at - p.started_at)) * 300);

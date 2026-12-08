@@ -922,6 +922,15 @@ body[data-mode="vod"] .stage { grid-template-columns: minmax(0, 1fr) minmax(300p
   .transport { flex-wrap: wrap; }
   .seek { flex-basis: 100%; order: 5; }
   .show-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+  /* The TV screen is short on a phone: a compact sponsor card */
+  .vod-prep { gap: 0.25rem; padding: 0.5rem; }
+  .vod-prep .vod-access-kicker { display: none; }
+  .vod-sponsor { gap: 0.1rem; padding: 0.3rem 0.8rem; border-width: 1px; }
+  .vod-sponsor-label, .vod-sponsor-text { display: none; }
+  .vod-sponsor-image { max-height: 3rem; }
+  .vod-prep .vod-sponsor-title { font-size: 1.05rem; }
+  .vod-prep .vod-prep-title { font-size: 0.95rem; }
+  .vod-prep .vod-access-status { font-size: 0.75rem; min-height: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mode-button[aria-pressed="true"] .mode-dot { animation: none; }

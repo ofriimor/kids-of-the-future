@@ -1,0 +1,22 @@
+{
+  "name": "הילדים של העתיד",
+  "short_name": "הילדים של העתיד",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#fff8ec",
+  "theme_color": "#fff8ec",
+  "icons": [
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/static/favicon.png",
+      "sizes": "128x128",
+      "type": "image/png"
+    }
+  ]
+}

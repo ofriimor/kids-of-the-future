@@ -202,3 +202,28 @@ async def test_client_disconnect_releases_reader(settings):
     await asyncio.wait_for(resp({"type": "http"}, receive, send), 2)
     assert entry.readers == 0
     await vm.shutdown()
+
+
+# ---------------------------------------------------------------- iOS home screen
+def test_apple_touch_icon_and_home_screen_name(client):
+    import json
+    import struct
+
+    for path in ("/apple-touch-icon.png", "/apple-touch-icon-precomposed.png", "/static/apple-touch-icon.png"):
+        r = client.get(path)
+        assert r.status_code == 200 and r.headers["content-type"] == "image/png"
+        assert r.content[:8] == b"\x89PNG\r\n\x1a\n"
+        assert struct.unpack(">II", r.content[16:24]) == (180, 180)
+        assert r.content[25] == 2  # RGB, no alpha: iOS would turn transparency black
+
+    page = client.get("/").text
+    assert '<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">' in page
+    assert '<meta name="apple-mobile-web-app-title" content="הילדים של העתיד">' in page
+    assert '<link rel="icon" href="/static/favicon.png" type="image/png">' in page  # browser favicon unchanged
+    assert client.get("/static/favicon.png").status_code == 200
+
+    r = client.get("/site.webmanifest")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("application/manifest+json")
+    manifest = json.loads(r.content)
+    assert manifest["name"] == manifest["short_name"] == "הילדים של העתיד"
+    assert {"src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png"} in manifest["icons"]
