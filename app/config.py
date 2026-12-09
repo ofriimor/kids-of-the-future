@@ -90,6 +90,7 @@ class Settings(BaseModel):
     gateway_max_concurrent: int = Field(24, ge=1, le=128)
     gateway_queue_seconds: float = Field(15.0, gt=0, le=120)
     gateway_cache_mb: int = Field(256, ge=0, le=4096)  # recently read video blocks kept in memory
+    gateway_telegram_parallel: int = Field(6, ge=1, le=32)  # block downloads from Telegram at once
     gateway_response_mb: int = Field(16, ge=1, le=64)  # largest piece per browser request
     # Browsers fetch the video straight from the gateway (signed links), not through Vercel.
     gateway_direct_media: bool = True

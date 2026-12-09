@@ -18,7 +18,7 @@ Set-Location $root
 $port = 8787
 $logDir = Join-Path $root "data"
 New-Item -ItemType Directory -Force $logDir | Out-Null
-$log = Join-Path $logDir "gateway.log"
+$log = Join-Path $logDir "gateway-runner.log"  # the gateway itself writes data\gateway.log
 
 $tailscale = "C:\Program Files\Tailscale\tailscale.exe"
 if (Test-Path $tailscale) {
@@ -32,7 +32,7 @@ $wait = 10
 while ($true) {
     Add-Content $log "$(Get-Date -Format s) starting gateway" -Encoding utf8
     $started = Get-Date
-    & python -m app.gateway 2>&1 | ForEach-Object { "$_" } | Add-Content $log -Encoding utf8
+    & python -m app.gateway *> $null
     if (((Get-Date) - $started).TotalMinutes -ge 10) { $wait = 10 } else { $wait = [Math]::Min($wait * 2, 600) }
     Add-Content $log "$(Get-Date -Format s) gateway stopped (exit $LASTEXITCODE), restarting in $wait s" -Encoding utf8
     Start-Sleep -Seconds $wait

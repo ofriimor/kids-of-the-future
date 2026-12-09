@@ -158,7 +158,7 @@ def create_gateway_app(settings: Settings, *, streamer=None, catalog: Catalog | 
     cache = BlockCache(settings.gateway_cache_mb * 1024 * 1024)
     if streamer is None:
         from app.vod.providers.channel_catalog import _memory_login  # no SQLite lock on the session file
-        streamer = CachingStreamer(_memory_login(settings), catalog, cache)
+        streamer = CachingStreamer(_memory_login(settings), catalog, cache, parallel=settings.gateway_telegram_parallel)
     link_key = media_key(token)
     slots = asyncio.Semaphore(settings.gateway_max_concurrent)
     max_response = settings.gateway_response_mb * 1024 * 1024
@@ -269,6 +269,7 @@ def create_gateway_app(settings: Settings, *, streamer=None, catalog: Catalog | 
     @app.get("/v1/stats", dependencies=[Depends(authorized)])
     async def gateway_stats():
         return {**stats.snapshot(), **cache.stats(), "max_concurrent": settings.gateway_max_concurrent,
+                "flood_waits": getattr(streamer, "flood_waits", 0),
                 "login_revoked": bool(revoked)}
 
     @app.get("/v1/range", dependencies=[Depends(authorized)])
@@ -348,6 +349,10 @@ async def _released(body: AsyncIterator[bytes], slots: asyncio.Semaphore, stats:
         async for chunk in body:
             stats.sent(len(chunk))
             yield chunk
+    except Exception as exc:
+        stats.errors += 1
+        log.warning("Stream broke: %s: %s", type(exc).__name__, exc, exc_info=True)
+        raise
     finally:
         stats.active -= 1
         slots.release()
@@ -384,7 +389,16 @@ def exclusive_lock(path: Path):
 
 
 def main() -> int:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    from logging.handlers import RotatingFileHandler
+
+    from app.config import PROJECT_ROOT
+
+    log_file = PROJECT_ROOT / "data" / "gateway.log"
+    log_file.parent.mkdir(parents=True, exist_ok=True)
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+                        handlers=[logging.StreamHandler(),
+                                  RotatingFileHandler(log_file, maxBytes=2_000_000, backupCount=3, encoding="utf-8")])
+    logging.getLogger("telethon").setLevel(logging.WARNING)
     settings = load_settings()
     if settings.serverless:
         print("The gateway must run on one persistent machine, not on a serverless host.")
