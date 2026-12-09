@@ -30,6 +30,30 @@ from app.providers.base import ProviderError
 from app.providers.telegram_provider import TelegramProvider
 
 
+def dedupe(episodes: list[CatalogEpisode]) -> tuple[list[CatalogEpisode], int]:
+    """One entry per episode id and per video file (the bot sometimes sends the same video twice)."""
+    seen_ids: set[str] = set()
+    seen_files: set[tuple[str, int]] = set()
+    out = []
+    for e in episodes:
+        if e.id in seen_ids or (e.show_id, e.doc_id) in seen_files:
+            continue
+        seen_ids.add(e.id)
+        seen_files.add((e.show_id, e.doc_id))
+        out.append(e)
+    return out, len(episodes) - len(out)
+
+
+def diff(before: list[CatalogEpisode], after: list[CatalogEpisode]) -> dict[str, int]:
+    """What changed for the series that were read again, by (series, season, episode)."""
+    key = lambda e: (e.show_id, e.season, e.episode)  # noqa: E731
+    old = {key(e): e for e in before}
+    new = {key(e): e for e in after}
+    return {"added": len(new.keys() - old.keys()), "removed": len(old.keys() - new.keys()),
+            "moved": sum(1 for k in new.keys() & old.keys() if new[k].message_id != old[k].message_id),
+            "same": sum(1 for k in new.keys() & old.keys() if new[k].message_id == old[k].message_id)}
+
+
 async def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("series", nargs="*", type=int, help="series numbers to (re)build; default: all")
@@ -93,10 +117,15 @@ async def main(argv: list[str]) -> int:
         await provider.aclose()
 
     now = time.time()
+    episodes, dupes = dedupe(episodes)
     if old is not None:
         # Replace only the series fetched successfully; keep the rest as they were.
         rebuilt = {sh.id for sh in done}
+        report = diff([e for e in old.episodes if e.show_id in rebuilt], episodes)
         episodes = [e for e in old.episodes if e.show_id not in rebuilt] + episodes
+        print(f"\nChanges in the {len(rebuilt)} series read: {report['added']} new, {report['removed']} gone "
+              f"(deleted from the channel), {report['moved']} re-uploaded, {report['same']} unchanged, "
+              f"{dupes} duplicate(s) dropped.")
         shows = sorted({**{sh.id: sh for sh in old.shows}, **{sh.id: sh for sh in shows}}.values(),
                        key=lambda sh: (sh.number is None, sh.number or 0))
     keep_epoch = old is not None and (partial or args.keep_epoch)
