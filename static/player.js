@@ -224,7 +224,7 @@
     if (!firstLoad) playStatic(650);
     showBumper(slot.show_title);
     try {
-      video.src = window.rktvMedia.pick(slot.media);
+      window.rktvMedia.set(video, slot.media);
       video.load();
       await waitForMetadata();
       seekToLive();
