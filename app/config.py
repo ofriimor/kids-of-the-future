@@ -117,6 +117,8 @@ class Settings(BaseModel):
     # Browser-ready MP4 copies of episodes whose original isn't MP4 (scripts.convert_media)
     converted_dir: Path = PROJECT_ROOT / "data" / "converted"  # git-ignored
     convert_threads: int = Field(2, ge=1, le=32)  # CPU threads for one ffmpeg job
+    # x264 speed/size trade-off; quality is set by CRF 18 either way (faster = bigger files, same look)
+    convert_preset: str = Field("medium", pattern=r"^(ultrafast|superfast|veryfast|faster|fast|medium|slow|slower)$")
     convert_max_gb: float = Field(80, gt=0)  # stop converting when the copies take this much disk
     convert_min_free_gb: float = Field(30, ge=0)  # ... or when the disk has less than this free
     vod_classification: Path = PROJECT_ROOT / "config" / "classification.json"  # VOD vs VOD Young

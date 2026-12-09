@@ -234,7 +234,7 @@ def cmd_run(s: Settings, catalog: Catalog, args) -> int:
             plan = plan_conversion(info)
             print(f"{label}: {plan.container} {plan.width}x{plan.height}, {plan.reason}")
             budget = (plan.duration or 3600) * (4 if plan.video == "h264" else 0.5) + 600
-            res = run_ffmpeg(ffmpeg_args(ffmpeg, src, part, plan, info, s.convert_threads), budget)
+            res = run_ffmpeg(ffmpeg_args(ffmpeg, src, part, plan, info, s.convert_threads, s.convert_preset), budget)
             out = ffprobe(probe_exe, part)
             problem = check_output(out, plan.duration)
             if problem:

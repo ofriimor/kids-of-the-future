@@ -86,14 +86,15 @@ def plan_conversion(probe: dict) -> Plan:
     )
 
 
-def ffmpeg_args(ffmpeg: str, src: Path, dst: Path, plan: Plan, probe: dict, threads: int) -> list[str]:
+def ffmpeg_args(ffmpeg: str, src: Path, dst: Path, plan: Plan, probe: dict, threads: int,
+                preset: str = PRESET) -> list[str]:
     args = [ffmpeg, "-hide_banner", "-nostdin", "-loglevel", "error", "-y",
             "-fflags", "+genpts", "-i", str(src),
             "-map", "0:v:0", "-map", "0:a:0?", "-sn", "-dn", "-map_metadata", "-1", "-map_chapters", "-1"]
     if plan.video == "copy":
         args += ["-c:v", "copy"]
     else:
-        args += ["-c:v", "libx264", "-preset", PRESET, "-crf", str(CRF), "-pix_fmt", "yuv420p",
+        args += ["-c:v", "libx264", "-preset", preset, "-crf", str(CRF), "-pix_fmt", "yuv420p",
                  "-profile:v", "high", "-threads", str(threads), "-filter_threads", "1",
                  "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2"]  # x264 4:2:0 needs even sizes
     if plan.audio == "copy":
