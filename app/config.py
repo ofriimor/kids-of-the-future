@@ -114,6 +114,11 @@ class Settings(BaseModel):
     # --- video on demand (see config/vod.json) -----------------------------------------
     vod_enabled: bool = True
     vod_config: Path = PROJECT_ROOT / "config" / "vod.json"
+    # Browser-ready MP4 copies of episodes whose original isn't MP4 (scripts.convert_media)
+    converted_dir: Path = PROJECT_ROOT / "data" / "converted"  # git-ignored
+    convert_threads: int = Field(2, ge=1, le=32)  # CPU threads for one ffmpeg job
+    convert_max_gb: float = Field(80, gt=0)  # stop converting when the copies take this much disk
+    convert_min_free_gb: float = Field(30, ge=0)  # ... or when the disk has less than this free
     vod_classification: Path = PROJECT_ROOT / "config" / "classification.json"  # VOD vs VOD Young
     vod_db: Path = PROJECT_ROOT / "data" / "vod.sqlite3"  # git-ignored
     # Signs playback links. Empty = a random secret kept in the VOD database.

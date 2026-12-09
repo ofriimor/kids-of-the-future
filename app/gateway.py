@@ -18,6 +18,8 @@ never connects to Telegram itself: it asks this gateway for byte ranges
   briefly in line; recently read video blocks are shared (``app.gateway_cache``).
 * Browsers fetch video here directly with signed, expiring links (``/m/...``,
   see ``app.media_links``), so video traffic doesn't pass through Vercel.
+* Episodes whose original isn't MP4 are served from their converted copy on
+  this computer (``app.converted``, made by ``scripts.convert_media``).
 """
 
 from __future__ import annotations
@@ -39,6 +41,7 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 
 from app.catalog import Catalog, CatalogEpisode, load_catalog_file
 from app.config import Settings, load_settings
+from app.converted import ConvertedStore, read_range
 from app.gateway_cache import BlockCache, CachingStreamer
 from app.media_links import media_key
 from app.media_links import verify as media_verify
@@ -69,6 +72,7 @@ class Stats:
         self.active = 0
         self.requests = self.errors = self.unavailable = self.auth_failures = self.forged_links = 0
         self.busy_rejections = 0
+        self.disk_reads = 0  # requests served from converted copies
         self.first_byte_ms: list[float] = []
         self.months: dict[str, int] = {}
         self.restarts = 0
@@ -106,7 +110,7 @@ class Stats:
             "up_seconds": round(time.time() - self.started), "starts": self.restarts, "active_streams": self.active,
             "requests": self.requests, "errors": self.errors, "unavailable": self.unavailable,
             "busy_rejections": self.busy_rejections, "auth_failures": self.auth_failures,
-            "forged_links": self.forged_links,
+            "forged_links": self.forged_links, "disk_reads": self.disk_reads,
             "first_byte_ms_p50": round(fb[len(fb) // 2]) if fb else None,
             "first_byte_ms_p95": round(fb[int(len(fb) * 0.95)]) if fb else None,
             "gb_this_month": round(self.months.get(month, 0) / 1e9, 2),
@@ -149,7 +153,7 @@ def _memory_mb() -> float | None:
 
 
 def create_gateway_app(settings: Settings, *, streamer=None, catalog: Catalog | None = None,
-                       stats_path: Path | None = None) -> FastAPI:
+                       stats_path: Path | None = None, converted: ConvertedStore | None = None) -> FastAPI:
     token = settings.telegram_gateway_token.get_secret_value()
     if len(token) < MIN_TOKEN:
         raise SystemExit(f"Set RKTV_TELEGRAM_GATEWAY_TOKEN (at least {MIN_TOKEN} characters) in .env")
@@ -164,6 +168,7 @@ def create_gateway_app(settings: Settings, *, streamer=None, catalog: Catalog | 
     max_response = settings.gateway_response_mb * 1024 * 1024
     stats = Stats(stats_path)
     origin = settings.site_origin
+    store = converted or ConvertedStore(settings.converted_dir)
 
     async def save_stats_forever():
         while True:
@@ -220,8 +225,19 @@ def create_gateway_app(settings: Settings, *, streamer=None, catalog: Catalog | 
         return JSONResponse({"error": "telegram", "detail": revoked["reason"]}, status_code=503,
                             headers={"cache-control": "no-store", "retry-after": "60"})
 
-    async def open_body(ep: CatalogEpisode, start: int, end: int):
+    async def open_body(ep: CatalogEpisode, start: int, end: int, *, cache: bool = True):
         """(body, None) or (None, error response). Holds a slot while the body is streamed."""
+        local = store.lookup(ep.doc_id, ep.size)
+        if local is not None:  # a converted copy on this computer: no Telegram involved
+            await take_slot()
+            stats.requests += 1
+            stats.disk_reads += 1
+            return _released(_disk_body(local, start, end), slots, stats), None
+        entry = store.index().get(str(ep.doc_id))
+        if entry and entry.get("size") == ep.size:  # the copy was deleted: Telegram has only the original
+            stats.unavailable += 1
+            log.warning("Episode %s: converted copy missing", ep.id)
+            return None, JSONResponse({"error": "unavailable"}, status_code=404, headers={"cache-control": "no-store"})
         if revoked:
             stats.errors += 1
             return None, revoked_response()
@@ -229,7 +245,8 @@ def create_gateway_app(settings: Settings, *, streamer=None, catalog: Catalog | 
         stats.requests += 1
         t0 = time.monotonic()
         try:
-            body = await streamer.open_range(ep, start, end)
+            body = await (streamer.open_range(ep, start, end) if cache
+                          else streamer.open_range(ep, start, end, cache=False))
         except EpisodeUnavailable:
             slots.release()
             stats.unavailable += 1
@@ -270,13 +287,15 @@ def create_gateway_app(settings: Settings, *, streamer=None, catalog: Catalog | 
     async def gateway_stats():
         return {**stats.snapshot(), **cache.stats(), "max_concurrent": settings.gateway_max_concurrent,
                 "flood_waits": getattr(streamer, "flood_waits", 0),
+                "converted_episodes": len(store.index()),
                 "login_revoked": bool(revoked)}
 
     @app.get("/v1/range", dependencies=[Depends(authorized)])
     async def byte_range(
         id: str, show_id: str, message_id: int = Query(gt=0), doc_id: int = Query(), size: int = Query(gt=0),
-        start: int = Query(ge=0), end: int = Query(ge=0),
+        start: int = Query(ge=0), end: int = Query(ge=0), bulk: bool = False,
     ):
+        """A byte range for the site (fallback link) or, with ``bulk``, for the converter (not cached)."""
         if end < start or end >= size or end - start + 1 > MAX_RANGE:
             raise HTTPException(416, "Bad range")
         try:
@@ -284,11 +303,41 @@ def create_gateway_app(settings: Settings, *, streamer=None, catalog: Catalog | 
                                 message_id=message_id, doc_id=doc_id, size=size, mime_type="video/mp4")
         except ValueError:
             raise HTTPException(422, "Bad episode") from None
-        body, error = await open_body(ep, start, end)
+        body, error = await open_body(ep, start, end, cache=not bulk)
         if error is not None:
             return error
         return StreamingResponse(body, media_type="application/octet-stream",
                                  headers={"content-length": str(end - start + 1), "cache-control": "no-store"})
+
+    @app.get("/v1/messages", dependencies=[Depends(authorized)])
+    async def messages(ids: str = Query(pattern=r"^\d{1,12}(,\d{1,12}){0,99}$")):
+        """Caption and file name of up to 100 of the bot's messages (to check season/episode numbers)."""
+        from app.providers.telegram_provider import to_bot_message
+
+        if revoked:
+            return revoked_response()
+        try:
+            gw = await streamer._connected()
+            found = await gw._guard(gw.client.get_messages(gw.bot, ids=[int(i) for i in ids.split(",")]))
+        except ProviderError as exc:
+            note_failure(exc)
+            return JSONResponse({"error": "telegram", "detail": str(exc)}, status_code=503)
+        except Exception:
+            log.exception("Reading messages failed")
+            return JSONResponse({"error": "telegram"}, status_code=503)
+        out = []
+        for m in found:
+            if m is None:
+                continue
+            try:
+                bm = to_bot_message(m)
+            except Exception:
+                log.exception("Message %s couldn't be read", getattr(m, "id", "?"))
+                continue
+            v = bm.video
+            out.append({"id": bm.id, "text": bm.text, "doc_id": v.doc_id if v else None,
+                        "file_name": v.file_name if v else None, "duration": v.duration if v else None})
+        return {"messages": out}
 
     @app.post("/v1/prefetch", dependencies=[Depends(authorized)])
     async def prefetch(
@@ -358,6 +407,16 @@ async def _released(body: AsyncIterator[bytes], slots: asyncio.Semaphore, stats:
         slots.release()
         with contextlib.suppress(Exception):
             await body.aclose()
+
+
+async def _disk_body(path: Path, start: int, end: int) -> AsyncIterator[bytes]:
+    """A converted copy's bytes, read in a worker thread so the event loop never waits on the disk."""
+    pieces = read_range(path, start, end)
+    try:
+        while (chunk := await asyncio.to_thread(next, pieces, None)) is not None:
+            yield chunk
+    finally:
+        pieces.close()
 
 
 # ---------------------------------------------------------------- exclusive ownership

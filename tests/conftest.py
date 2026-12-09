@@ -122,6 +122,7 @@ def settings(tmp_path: Path) -> Settings:
         max_range_chunk_mb=1,
         vod_enabled=False,
         vod_db=tmp_path / "vod.sqlite3",
+        converted_dir=tmp_path / "converted",
     )
 
 

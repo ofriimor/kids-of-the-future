@@ -63,13 +63,16 @@
         "title": "עיר המלאכים",
         "alt_titles": [],
         "section": "vod",
-        "confidence": 0.4,
+        "confidence": 0.6,
         "genre": "Teen drama (unverified)",
         "broadcaster": null,
         "year": null,
         "age_rating": null,
-        "reasoning": "No reliable metadata found; title alone is not enough. Kept out of VOD Young until reviewed.",
-        "sources": [],
+        "reasoning": "Files are 'עיר_המלאכים_עונה_N_פרק_N_<title>': 2 seasons of 52 episodes with titles like 'נשף האביב'. That matches the Italian cartoon Angel's Friends (2 seasons x 52), but a Hebrew release under this name was not confirmed. Kept in VOD until reviewed.",
+        "sources": [
+          "telegram file names",
+          "https://en.wikipedia.org/wiki/Angel%27s_Friends"
+        ],
         "needs_review": true,
         "override": null
       },
@@ -121,12 +124,12 @@
         "broadcaster": "unknown",
         "year": null,
         "age_rating": null,
-        "reasoning": "Described as a teen summer series in Eilat, but the broadcaster could not be verified. Needs review before VOD Young.",
+        "reasoning": "Described as a teen summer series in Eilat, but the broadcaster could not be verified. Needs review before VOD Young. Manual override by the site owner (2026-12-09): VOD Young.",
         "sources": [
           "https://watch.plex.tv/it/show/eilat"
         ],
-        "needs_review": true,
-        "override": null
+        "needs_review": false,
+        "override": "vod_young"
       },
       "s20": {
         "title": "ארץ לעולם לא",
@@ -208,10 +211,10 @@
         "broadcaster": null,
         "year": null,
         "age_rating": null,
-        "reasoning": "Probably a youth series, but no reliable metadata was found. Needs review.",
+        "reasoning": "Probably a youth series, but no reliable metadata was found. Needs review. Manual override by the site owner (2026-12-09): VOD Young.",
         "sources": [],
-        "needs_review": true,
-        "override": null
+        "needs_review": false,
+        "override": "vod_young"
       },
       "s25": {
         "title": "דאנסטורי",
@@ -224,10 +227,10 @@
         "broadcaster": null,
         "year": null,
         "age_rating": null,
-        "reasoning": "Probably a youth series, but no reliable metadata was found. Needs review.",
+        "reasoning": "Probably a youth series, but no reliable metadata was found. Needs review. Manual override by the site owner (2026-12-09): VOD Young.",
         "sources": [],
-        "needs_review": true,
-        "override": null
+        "needs_review": false,
+        "override": "vod_young"
       },
       "s26": {
         "title": "החממה",
@@ -351,7 +354,7 @@
         "broadcaster": "Keshet (if it is the thriller)",
         "year": null,
         "age_rating": null,
-        "reasoning": "Same title as Keshet's adult suspense series Kfulim. Not confirmed which show this is: kept out of VOD Young.",
+        "reasoning": "Files are 'כפולים עונה 1 / ע2 פN' (2 seasons). Same title and structure as Keshet's adult suspense series Kfulim; not confirmed which show this is: kept out of VOD Young.",
         "sources": [
           "https://www.maariv.co.il/culture/tv/Article-671997"
         ],
@@ -367,10 +370,10 @@
         "broadcaster": null,
         "year": null,
         "age_rating": null,
-        "reasoning": "No reliable metadata found.",
+        "reasoning": "No reliable metadata found. Manual override by the site owner (2026-12-09): VOD Young.",
         "sources": [],
-        "needs_review": true,
-        "override": null
+        "needs_review": false,
+        "override": "vod_young"
       },
       "s34": {
         "title": "משפחה בהנפקה",
@@ -381,10 +384,10 @@
         "broadcaster": null,
         "year": null,
         "age_rating": null,
-        "reasoning": "No reliable metadata found.",
+        "reasoning": "No reliable metadata found. Manual override by the site owner (2026-12-09): VOD Young.",
         "sources": [],
-        "needs_review": true,
-        "override": null
+        "needs_review": false,
+        "override": "vod_young"
       },
       "s35": {
         "title": "נעלמים",
@@ -413,7 +416,7 @@
         "broadcaster": null,
         "year": null,
         "age_rating": null,
-        "reasoning": "No confirmed metadata found.",
+        "reasoning": "Files are 'נסיכת הזמן עNפN': 3 seasons of 26 episodes, probably a dubbed series, but no reliable metadata found under this name. Kept in VOD until reviewed.",
         "sources": [],
         "needs_review": true,
         "override": null
@@ -476,16 +479,20 @@
       "s40": {
         "title": "פרסונאל פופ סטאר",
         "alt_titles": [
+          "פרסונל פופ סטאר",
+          "PPS",
           "Personal Pop Star"
         ],
         "section": "vod",
-        "confidence": 0.5,
-        "genre": "unknown",
+        "confidence": 0.7,
+        "genre": "Family comedy-drama",
         "broadcaster": null,
-        "year": null,
+        "year": 2020,
         "age_rating": null,
-        "reasoning": "No reliable metadata found.",
-        "sources": [],
+        "reasoning": "Israeli family comedy-drama (2020, one season of 30): a girl gets a robot built by her engineer mother. Broadcaster not confirmed, so not yet VOD Young. No episodes available yet.",
+        "sources": [
+          "https://thetvdb.com/series/pps/people"
+        ],
         "needs_review": true,
         "override": null
       },
@@ -500,10 +507,10 @@
         "broadcaster": null,
         "year": null,
         "age_rating": null,
-        "reasoning": "No reliable metadata found.",
+        "reasoning": "No reliable metadata found. Manual override by the site owner (2026-12-09): VOD Young.",
         "sources": [],
-        "needs_review": true,
-        "override": null
+        "needs_review": false,
+        "override": "vod_young"
       },
       "s42": {
         "title": "משפחה שולטת",
@@ -595,16 +602,22 @@
       },
       "s47": {
         "title": "תחנה 13",
-        "alt_titles": [],
+        "alt_titles": [
+          "תחנה 19",
+          "Station 19"
+        ],
         "section": "vod",
-        "confidence": 0.4,
-        "genre": "unknown",
-        "broadcaster": null,
+        "confidence": 0.9,
+        "genre": "Drama (adult)",
+        "broadcaster": "ABC (USA)",
         "year": null,
         "age_rating": null,
-        "reasoning": "No reliable metadata found.",
-        "sources": [],
-        "needs_review": true,
+        "reasoning": "Every video file is named 'תחנה 19 עN פN': the episodes are Station 19, the American firefighter drama (a Grey's Anatomy spin-off) for adult audiences. Not for VOD Young.",
+        "sources": [
+          "telegram file names",
+          "https://en.wikipedia.org/wiki/Station_19"
+        ],
+        "needs_review": false,
         "override": null
       },
       "s48": {
@@ -613,16 +626,16 @@
           "The Secret Life of 5 Year Olds"
         ],
         "section": "vod",
-        "confidence": 0.7,
+        "confidence": 0.8,
         "genre": "Documentary",
         "broadcaster": null,
         "year": null,
         "age_rating": null,
-        "reasoning": "Observational documentary about young children, made for a general/parent audience.",
+        "reasoning": "Observational documentary about five-year-olds made for parents and a general audience (captions 'החיים הסודיים של בני 5 - פרק N'): VOD.",
         "sources": [
           "general knowledge"
         ],
-        "needs_review": true,
+        "needs_review": false,
         "override": null
       },
       "s49": {
@@ -673,7 +686,7 @@
         "broadcaster": "ערוץ הילדים",
         "year": 2001,
         "age_rating": null,
-        "reasoning": "Children's drama (2001-2004) on the children's channel; won the Israeli Academy award for best children's series.",
+        "reasoning": "Children's drama (2001-2004) on the children's channel; won the Israeli Academy award for best children's series. Note (2026-12-09): the bot's videos for this series are the same files as זגורי אמפריה (named 'זגורי עונה 1 פרק N'), so it currently has no episodes of its own.",
         "sources": [
           "https://en.wikipedia.org/wiki/Ha-Yeladim_Mi%27Givat_Napoleon"
         ],
@@ -703,39 +716,51 @@
         "broadcaster": null,
         "year": null,
         "age_rating": null,
-        "reasoning": "No reliable metadata found.",
+        "reasoning": "No reliable metadata found. Manual override by the site owner (2026-12-09): VOD Young.",
         "sources": [],
-        "needs_review": true,
-        "override": null
+        "needs_review": false,
+        "override": "vod_young"
       },
       "s54": {
         "title": "היורשים",
-        "alt_titles": [],
-        "section": "vod",
-        "confidence": 0.5,
-        "genre": "Drama (unverified)",
-        "broadcaster": null,
-        "year": null,
-        "age_rating": null,
-        "reasoning": "No youth series by this name was found; a 2026 Kan 11 drama for adults has this title. Kept out of VOD Young.",
-        "sources": [
-          "https://timeout.co.il/מה-רואים-הלילה-170526/"
+        "alt_titles": [
+          "The Heirs",
+          "Heirs"
         ],
-        "needs_review": true,
+        "section": "vod",
+        "confidence": 0.85,
+        "genre": "Romantic drama (K-drama)",
+        "broadcaster": "SBS (South Korea)",
+        "year": 2013,
+        "age_rating": "15+",
+        "reasoning": "Video files are named 'the-heirs.S1EN': the 2013 SBS Korean drama The Heirs, rated 15+. Not a children's series: VOD.",
+        "sources": [
+          "telegram file names",
+          "https://en.wikipedia.org/wiki/The_Heirs",
+          "https://mydramalist.com/6640-the-heirs"
+        ],
+        "needs_review": false,
         "override": null
       },
       "s55": {
         "title": "כרמל",
-        "alt_titles": [],
-        "section": "vod",
-        "confidence": 0.4,
-        "genre": "unknown",
-        "broadcaster": null,
+        "alt_titles": [
+          "כראמל",
+          "Cramel"
+        ],
+        "section": "vod_young",
+        "confidence": 0.9,
+        "genre": "Children's fantasy drama",
+        "broadcaster": "Kan Educational",
         "year": null,
         "age_rating": null,
-        "reasoning": "No reliable metadata found (possibly Kan Educational's 'כראמל', unconfirmed).",
-        "sources": [],
-        "needs_review": true,
+        "reasoning": "The video files are named 'כראמל ע1 פN': this is Kan Educational's children's fantasy drama Cramel (based on Meira Barnea-Goldberg's children's books), not a series called Carmel.",
+        "sources": [
+          "https://www.kan.org.il/kids/content/kids/hinuchit-main/cramel_main/",
+          "https://en.wikipedia.org/wiki/Cramel_(TV_series)",
+          "telegram file names"
+        ],
+        "needs_review": false,
         "override": null
       },
       "s56": {

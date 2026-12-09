@@ -54,7 +54,7 @@ def test_shipped_classification_is_consistent():
         if show.id in have:
             assert show.id in cls.providers["channel"], show.title
     for c in cls.providers["channel"].values():
-        if c.effective_section == "vod_young":
+        if c.effective_section == "vod_young" and c.override != "vod_young":  # an override is the owner's decision
             assert c.confidence >= 0.8 and not c.needs_review and c.reasoning and c.sources
     sections = {c.effective_section for c in cls.providers["channel"].values()}
     assert sections == {"vod", "vod_young"}

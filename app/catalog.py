@@ -26,7 +26,7 @@ class CatalogEpisode(BaseModel):
     id: str = Field(pattern=ID_PATTERN)
     show_id: str = Field(pattern=ID_PATTERN)
     season: int = Field(ge=1, le=999)
-    episode: int = Field(ge=1, le=9999)
+    episode: int = Field(ge=0, le=9999)  # 0: an opening/special episode (file "S1E0")
     title: str = ""
     duration_seconds: float = Field(gt=0, le=6 * 3600)
     duration_estimated: bool = False
@@ -34,6 +34,10 @@ class CatalogEpisode(BaseModel):
     doc_id: int
     size: int = Field(ge=0)
     mime_type: str = ""
+    # Set when the episode is served from a browser-ready copy (app.converted):
+    # size and mime_type then describe the copy, these the original on Telegram.
+    source_size: int = Field(0, ge=0)
+    source_mime: str = ""
 
     @property
     def playable(self) -> bool:
@@ -82,5 +86,10 @@ def load_catalog_file(path: Path) -> Catalog | None:
 def save_catalog_file(catalog: Catalog, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(json.dumps(catalog.model_dump(mode="json"), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    data = catalog.model_dump(mode="json")
+    for ep in data["episodes"]:  # keep the file small: only converted episodes carry these
+        if not ep.get("source_size"):
+            ep.pop("source_size", None)
+            ep.pop("source_mime", None)
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     os.replace(tmp, path)
