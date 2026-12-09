@@ -619,7 +619,7 @@
     hidePanels();
     show(ui.spinner, true);
     video.muted = false;
-    video.src = window.rktvMedia.pick(res);
+    window.rktvMedia.set(video, res);
     video.load();
     const saved = progress[res.episode.id];
     video.addEventListener("loadedmetadata", function seekOnce() {
@@ -726,7 +726,7 @@
       api(`/api/vod/episodes/${encodeURIComponent(p.episode.id)}/play`, { method: "POST" }).then((res) => {
         if (res.status !== "ok") return route(res);
         state.playing = res;
-        video.src = window.rktvMedia.pick(res);
+        window.rktvMedia.set(video, res);
         video.addEventListener("loadedmetadata", () => { video.currentTime = at; }, { once: true });
         video.play().catch(() => {});
       }).catch(() => showError("הפרק לא זמין", "ייתכן שהוא הוסר או שתוקפו פג."));
