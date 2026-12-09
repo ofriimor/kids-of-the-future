@@ -98,3 +98,30 @@ Send the probe's console output (and, if useful, the relevant lines of
   normal downloads; a very slow download makes the next episode start late
   (standby screen), never early.
 * Single server process only.
+
+## Episodes that aren't MP4
+
+Some of the bot's videos are AVI, FLV, MKV or WebM, which browsers don't play.
+On the gateway computer (FFmpeg installed, gateway running):
+
+```
+python -m scripts.convert_media probe     # what each file contains and what would be done
+python -m scripts.convert_media run       # make the copies (one at a time, low priority)
+python -m scripts.convert_media status
+```
+
+H.264/AAC inside another container is only remuxed (no quality loss, about a
+second per episode); other codecs are re-encoded to H.264 (CRF 18) / AAC.
+Each copy is checked with ffprobe, saved in `data/converted/`, and served by
+the gateway from disk; the episode keeps its id. `run` updates
+`config/catalog.json`: commit and push it. Settings: `RKTV_CONVERT_THREADS`
+(2), `RKTV_CONVERT_MAX_GB` (80), `RKTV_CONVERT_MIN_FREE_GB` (30). Downloads
+pause while 6 or more viewers are watching. The copies exist only on the
+gateway computer: moving the gateway means copying `data/converted/` too.
+
+## Season and episode numbers
+
+The bot's captions rarely give numbers, so `python -m scripts.fix_episode_numbers`
+reads each video's file name ("hahamama.S2E8", "ע1 פ47+48") through the gateway
+and corrects the catalog, series by series, only where the names give every
+episode a distinct number. `build_catalog` does the same for new series.
