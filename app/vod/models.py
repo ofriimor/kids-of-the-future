@@ -124,6 +124,7 @@ class ShowCard(BaseModel):
     season_count: int
     episode_count: int
     new_episodes: int  # first seen in the last 7 days
+    section: Literal["vod", "vod_young"] = "vod"  # which library shows it (app/vod/classification.py)
 
 
 class ShowDetail(ShowCard):

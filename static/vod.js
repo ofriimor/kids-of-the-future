@@ -2,7 +2,9 @@
  *
  * Live TV stays the default. The mode switch in the header turns the TV into
  * an on-demand player and replaces the TV guide with the series library.
- * The URL hash keeps the place (#vod, #vod/<show id>) so Back works.
+ * Two libraries share this code: VOD (general) and VOD Young (kids and teens);
+ * each series carries its section from the server (app/vod/classification.py).
+ * The URL hash keeps the place (#vod, #vod/<show id>, #young, #young/<show id>) so Back works.
  *
  * Access steps (for example a sponsor message) are always completed by the
  * viewer: we only open the provider's page when they click, and the server
@@ -77,8 +79,10 @@
   const LAST_KEY = "rktv-vod-last";
   const NEXT_COUNTDOWN_S = 8;
 
+  const SECTIONS = { vod: { hash: "vod", title: "VOD" }, vod_young: { hash: "young", title: "VOD Young" } };
   const state = {
     enabled: false,
+    section: "vod", // which library is on screen
     catalog: null,
     catalogAt: 0,
     show: null, // ShowDetail on screen
@@ -169,13 +173,32 @@
   }
 
   // ------------------------------------------------------------ mode
+  function markTabs() {
+    const mode = body.dataset.mode;
+    document.querySelectorAll(".mode-button").forEach((b) => b.setAttribute("aria-pressed",
+      String(b.dataset.mode === mode && (mode !== "vod" || b.dataset.section === state.section))));
+    document.title = mode === "vod" ? `הילדים של העתיד - ${SECTIONS[state.section].title}` : "הילדים של העתיד - שידור חי";
+  }
+
+  function setSection(section, { push = true } = {}) {
+    if (!SECTIONS[section]) section = "vod";
+    const changed = state.section !== section;
+    state.section = section;
+    if (body.dataset.mode !== "vod") {
+      setMode("vod", { push });
+      return;
+    }
+    markTabs();
+    if (push) history.pushState(null, "", `#${SECTIONS[section].hash}`);
+    if (changed || state.show) showList();
+  }
+
   function setMode(mode, { push = true } = {}) {
     if (mode === "vod" && !state.enabled) mode = "live";
     if (body.dataset.mode === mode) return;
     if (mode === "live") leaveVod();
     body.dataset.mode = mode;
-    document.querySelectorAll(".mode-button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
-    document.title = mode === "vod" ? "הילדים של העתיד - סדרות לפי בחירה" : "הילדים של העתיד - שידור חי";
+    markTabs();
     document.dispatchEvent(new CustomEvent("rktv:mode", { detail: { mode } }));
     if (mode === "vod") {
       video.pause();
@@ -185,7 +208,7 @@
       renderTransport();
       loadCatalog();
     }
-    if (push) history.pushState(null, "", mode === "vod" ? "#vod" : location.pathname);
+    if (push) history.pushState(null, "", mode === "vod" ? `#${SECTIONS[state.section].hash}` : location.pathname);
   }
 
   function leaveVod() {
@@ -201,13 +224,15 @@
   }
 
   function fromHash() {
-    const m = location.hash.match(/^#vod(?:\/([A-Za-z0-9._-]+))?$/);
+    const m = location.hash.match(/^#(vod|young)(?:\/([A-Za-z0-9._-]+))?$/);
     if (!m) {
       setMode("live", { push: false });
       return;
     }
+    state.section = m[1] === "young" ? "vod_young" : "vod";
     setMode("vod", { push: false });
-    if (m[1]) openShow(m[1], { push: false });
+    markTabs();
+    if (m[2]) openShow(m[2], { push: false });
     else showList();
   }
 
@@ -247,11 +272,12 @@
 
   function renderGrid() {
     const q = ui.search.value.trim().toLowerCase();
-    const shows = (state.catalog || []).filter((s) => !q || s.title.toLowerCase().includes(q) || s.description.toLowerCase().includes(q));
+    const shows = (state.catalog || []).filter((s) => (s.section || "vod") === state.section)
+      .filter((s) => !q || s.title.toLowerCase().includes(q) || s.description.toLowerCase().includes(q));
     ui.grid.replaceChildren();
     show(ui.state, !shows.length);
     if (!state.catalog) return;
-    ui.state.textContent = state.catalog.length ? "לא מצאנו סדרה בשם הזה." : "הספרייה ריקה כרגע. פרקים חדשים יופיעו כאן.";
+    ui.state.textContent = q ? "לא מצאנו סדרה בשם הזה." : "הספרייה ריקה כרגע. פרקים חדשים יופיעו כאן.";
     for (const s of shows) {
       const li = el("li");
       const btn = el("button", "show-card");
@@ -273,7 +299,7 @@
 
   function renderContinue() {
     const last = loadJSON(LAST_KEY, null);
-    const known = last && (state.catalog || []).some((s) => s.id === last.showId);
+    const known = last && (state.catalog || []).some((s) => s.id === last.showId && (s.section || "vod") === state.section);
     show(ui.continueBox, !!known && !ui.search.value);
     if (!known) return;
     ui.continueCard.replaceChildren(el("span", "continue-title", last.showTitle), el("span", "continue-meta", last.label));
@@ -295,7 +321,7 @@
     ui.desc.textContent = "";
     ui.seasonTabs.replaceChildren();
     ui.episodes.replaceChildren();
-    if (push) history.pushState(null, "", `#vod/${id}`);
+    if (push) history.pushState(null, "", `#${SECTIONS[state.section].hash}/${id}`);
     try {
       state.show = await api(`/api/vod/shows/${encodeURIComponent(id)}`);
     } catch (err) {
@@ -757,11 +783,13 @@
   // ------------------------------------------------------------ wiring
   ui.modeSwitch.addEventListener("click", (e) => {
     const btn = e.target.closest(".mode-button");
-    if (btn) setMode(btn.dataset.mode);
+    if (!btn) return;
+    if (btn.dataset.mode === "vod") setSection(btn.dataset.section);
+    else setMode(btn.dataset.mode);
   });
   ui.search.addEventListener("input", renderGrid);
   ui.backToList.addEventListener("click", () => {
-    history.pushState(null, "", "#vod");
+    history.pushState(null, "", `#${SECTIONS[state.section].hash}`);
     showList();
   });
   window.addEventListener("popstate", fromHash);
@@ -775,7 +803,7 @@
       state.enabled = false;
     }
     show(ui.modeSwitch, state.enabled);
-    if (state.enabled && location.hash.startsWith("#vod")) fromHash();
+    if (state.enabled && /^#(vod|young)/.test(location.hash)) fromHash();
   }
   init();
 })();

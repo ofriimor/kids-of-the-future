@@ -26,6 +26,7 @@ import time
 
 from app.catalog import Catalog, CatalogEpisode, load_catalog_file, save_catalog_file
 from app.config import load_settings
+from app.vod.classification import add_new_series
 from app.providers.base import ProviderError
 from app.providers.telegram_provider import TelegramProvider
 
@@ -132,6 +133,12 @@ async def main(argv: list[str]) -> int:
     epoch = old.epoch if keep_epoch else float(int(now // 60 * 60))
     catalog = Catalog(epoch=epoch, generated_at=now, shows=shows, episodes=episodes)
     save_catalog_file(catalog, s.catalog_file)
+
+    # New series go to VOD, flagged for review, until someone classifies them (never VOD Young by default).
+    with_eps = {e.show_id for e in episodes}
+    added = add_new_series(s.vod_classification, "channel", [(sh.id, sh.title) for sh in shows if sh.id in with_eps])
+    if added:
+        print(f"New series to classify in {s.vod_classification.name} (shown in VOD until then): " + ", ".join(added))
 
     playable = sum(e.playable for e in episodes)
     have = {e.show_id for e in episodes}

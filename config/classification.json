@@ -1,0 +1,791 @@
+{
+  "_comment": "Audience classification for the VOD libraries. 'section': vod or vod_young. A series appears in VOD Young only with section vod_young, confidence >= 0.8 and needs_review false - or with override 'vod_young'. Set 'override' (vod / vod_young) to decide manually; sync never changes existing entries. Keys: the source's series id (channel catalog 's<number>').",
+  "providers": {
+    "channel": {
+      "s0": {
+        "title": "בנות הים H2O",
+        "alt_titles": [
+          "H2O: Just Add Water",
+          "H2O"
+        ],
+        "section": "vod_young",
+        "confidence": 0.85,
+        "genre": "Teen fantasy",
+        "broadcaster": "Network Ten (Australia); Hebrew dub on Israeli kids channels",
+        "year": 2006,
+        "age_rating": null,
+        "reasoning": "Australian teen fantasy series made for a youth audience; aired in Israel on children's channels.",
+        "sources": [
+          "general knowledge"
+        ],
+        "needs_review": false,
+        "override": null
+      },
+      "s2": {
+        "title": "אווטאר כשף האוויר האחרון",
+        "alt_titles": [
+          "Avatar: The Last Airbender",
+          "אווטאר"
+        ],
+        "section": "vod_young",
+        "confidence": 0.9,
+        "genre": "Animation, adventure",
+        "broadcaster": "Nickelodeon",
+        "year": 2005,
+        "age_rating": null,
+        "reasoning": "Nickelodeon animated series for children (rated TV-Y7 in the US).",
+        "sources": [
+          "general knowledge"
+        ],
+        "needs_review": false,
+        "override": null
+      },
+      "s12": {
+        "title": "החיפושית המופלאה",
+        "alt_titles": [
+          "Miraculous",
+          "מיראקולוס"
+        ],
+        "section": "vod_young",
+        "confidence": 0.9,
+        "genre": "Animation",
+        "broadcaster": "Disney / TF1 / Zag",
+        "year": 2015,
+        "age_rating": null,
+        "reasoning": "Animated superhero series for children (Miraculous Ladybug).",
+        "sources": [
+          "general knowledge"
+        ],
+        "needs_review": false,
+        "override": null
+      },
+      "s14": {
+        "title": "עיר המלאכים",
+        "alt_titles": [],
+        "section": "vod",
+        "confidence": 0.4,
+        "genre": "Teen drama (unverified)",
+        "broadcaster": null,
+        "year": null,
+        "age_rating": null,
+        "reasoning": "No reliable metadata found; title alone is not enough. Kept out of VOD Young until reviewed.",
+        "sources": [],
+        "needs_review": true,
+        "override": null
+      },
+      "s17": {
+        "title": "או בוי",
+        "alt_titles": [
+          "Oboy",
+          "אוי בוי"
+        ],
+        "section": "vod_young",
+        "confidence": 0.9,
+        "genre": "Musical youth drama",
+        "broadcaster": "ערוץ הילדים (Partner/Cellcom TV), HOT",
+        "year": 2018,
+        "age_rating": null,
+        "reasoning": "Musical children's and youth drama by Uri Gross, aired on the children's channel.",
+        "sources": [
+          "https://www.hamichlol.org.il/Oboy"
+        ],
+        "needs_review": false,
+        "override": null
+      },
+      "s18": {
+        "title": "אבא מטפלת",
+        "alt_titles": [
+          "Daddy Nanny"
+        ],
+        "section": "vod_young",
+        "confidence": 0.85,
+        "genre": "Youth sitcom",
+        "broadcaster": "TeenNick Israel",
+        "year": 2020,
+        "age_rating": null,
+        "reasoning": "Sitcom that premiered on TeenNick Israel (youth channel).",
+        "sources": [
+          "https://www.thetvdb.com/series/daddy-nanny"
+        ],
+        "needs_review": false,
+        "override": null
+      },
+      "s19": {
+        "title": "אילת",
+        "alt_titles": [
+          "Eilat"
+        ],
+        "section": "vod",
+        "confidence": 0.7,
+        "genre": "Teen drama",
+        "broadcaster": "unknown",
+        "year": null,
+        "age_rating": null,
+        "reasoning": "Described as a teen summer series in Eilat, but the broadcaster could not be verified. Needs review before VOD Young.",
+        "sources": [
+          "https://watch.plex.tv/it/show/eilat"
+        ],
+        "needs_review": true,
+        "override": null
+      },
+      "s20": {
+        "title": "ארץ לעולם לא",
+        "alt_titles": [],
+        "section": "vod",
+        "confidence": 0.4,
+        "genre": "unknown",
+        "broadcaster": null,
+        "year": null,
+        "age_rating": null,
+        "reasoning": "No reliable metadata found.",
+        "sources": [],
+        "needs_review": true,
+        "override": null
+      },
+      "s21": {
+        "title": "בת השוטר",
+        "alt_titles": [
+          "The Cop's Daughter"
+        ],
+        "section": "vod_young",
+        "confidence": 0.85,
+        "genre": "Teen crime drama",
+        "broadcaster": "TeenNick Israel (yes)",
+        "year": 2020,
+        "age_rating": null,
+        "reasoning": "Teen drama about a 17-year-old witness; aired on TeenNick.",
+        "sources": [
+          "https://thetvdb.com/series/390394-",
+          "https://www.maariv.co.il/culture/tv/Article-800654"
+        ],
+        "needs_review": false,
+        "override": null
+      },
+      "s22": {
+        "title": "ג'ינג'י",
+        "alt_titles": [
+          "ג'ינג'י"
+        ],
+        "section": "vod_young",
+        "confidence": 0.8,
+        "genre": "Children's adventure drama",
+        "broadcaster": "רשות השידור, הערוץ הראשון (children's programming)",
+        "year": null,
+        "age_rating": null,
+        "reasoning": "Children's drama based on Galila Ron-Feder's books, produced for IBA children's programming.",
+        "sources": [
+          "https://www.globes.co.il/news/article.aspx?did=116484"
+        ],
+        "needs_review": false,
+        "override": null
+      },
+      "s23": {
+        "title": "גיבור אמיתי",
+        "alt_titles": [
+          "Real Hero"
+        ],
+        "section": "vod_young",
+        "confidence": 0.8,
+        "genre": "Youth fantasy comedy",
+        "broadcaster": "yes VOD / ZOOM",
+        "year": 2019,
+        "age_rating": null,
+        "reasoning": "Fantasy series by Uri Gross aimed at teens and young viewers.",
+        "sources": [
+          "https://www.mako.co.il/makoz-extra/Article-e70ef5630402a91027.htm"
+        ],
+        "needs_review": false,
+        "override": null
+      },
+      "s24": {
+        "title": "דאוס",
+        "alt_titles": [
+          "Deus"
+        ],
+        "section": "vod",
+        "confidence": 0.6,
+        "genre": "Youth sci-fi (unverified)",
+        "broadcaster": null,
+        "year": null,
+        "age_rating": null,
+        "reasoning": "Probably a youth series, but no reliable metadata was found. Needs review.",
+        "sources": [],
+        "needs_review": true,
+        "override": null
+      },
+      "s25": {
+        "title": "דאנסטורי",
+        "alt_titles": [
+          "Dancestory"
+        ],
+        "section": "vod",
+        "confidence": 0.6,
+        "genre": "Youth dance drama (unverified)",
+        "broadcaster": null,
+        "year": null,
+        "age_rating": null,
+        "reasoning": "Probably a youth series, but no reliable metadata was found. Needs review.",
+        "sources": [],
+        "needs_review": true,
+        "override": null
+      },
+      "s26": {
+        "title": "החממה",
+        "alt_titles": [
+          "HaHamama",
+          "The Greenhouse"
+        ],
+        "section": "vod_young",
+        "confidence": 0.9,
+        "genre": "Teen drama",
+        "broadcaster": "Nickelodeon Israel",
+        "year": 2010,
+        "age_rating": null,
+        "reasoning": "Listed among Nickelodeon Israel's original series.",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Nickelodeon_(Israel)"
+        ],
+        "needs_review": false,
+        "override": null
+      },
+      "s27": {
+        "title": "החולמים (סידרת המשך גאליס)",
+        "alt_titles": [
+          "החולמים",
+          "The Dreamers"
+        ],
+        "section": "vod_young",
+        "confidence": 0.8,
+        "genre": "Youth sci-fi",
+        "broadcaster": "ערוץ הילדים",
+        "year": null,
+        "age_rating": null,
+        "reasoning": "Sequel to the children's channel series Galis (as the source title says).",
+        "sources": [
+          "source title"
+        ],
+        "needs_review": false,
+        "override": null
+      },
+      "s28": {
+        "title": "התחנה",
+        "alt_titles": [
+          "HaTachana"
+        ],
+        "section": "vod_young",
+        "confidence": 0.8,
+        "genre": "Teen drama",
+        "broadcaster": "HOT",
+        "year": 2019,
+        "age_rating": null,
+        "reasoning": "Drama about teenagers volunteering in a Magen David Adom course.",
+        "sources": [
+          "https://thetvdb.com/series/hatahana"
+        ],
+        "needs_review": false,
+        "override": null
+      },
+      "s29": {
+        "title": "זיגי",
+        "alt_titles": [
+          "Zigy"
+        ],
+        "section": "vod_young",
+        "confidence": 0.9,
+        "genre": "Teen musical drama",
+        "broadcaster": "TeenNick Israel (HOT)",
+        "year": 2020,
+        "age_rating": null,
+        "reasoning": "Teen musical drama on TeenNick about a 16-year-old singer.",
+        "sources": [
+          "https://www.calcalist.co.il/articles/0,7340,L-3883575,00.html",
+          "https://www.thetvdb.com/series/zigy"
+        ],
+        "needs_review": false,
+        "override": null
+      },
+      "s30": {
+        "title": "כדברא",
+        "alt_titles": [
+          "Kadabra"
+        ],
+        "section": "vod_young",
+        "confidence": 0.85,
+        "genre": "Youth fantasy",
+        "broadcaster": "Nickelodeon Israel",
+        "year": null,
+        "age_rating": null,
+        "reasoning": "Listed among Nickelodeon Israel's original series (Kadabra).",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Nickelodeon_(Israel)"
+        ],
+        "needs_review": false,
+        "override": null
+      },
+      "s31": {
+        "title": "כפולה",
+        "alt_titles": [
+          "Kfula"
+        ],
+        "section": "vod_young",
+        "confidence": 0.85,
+        "genre": "Youth drama",
+        "broadcaster": "Children's/youth channel",
+        "year": null,
+        "age_rating": null,
+        "reasoning": "Reviewed as a children's and youth series starring Noa Kirel.",
+        "sources": [
+          "https://www.mako.co.il/tvbee-tv-review/Article-18600fd39eba061006.htm"
+        ],
+        "needs_review": false,
+        "override": null
+      },
+      "s32": {
+        "title": "כפולים",
+        "alt_titles": [
+          "Kfulim"
+        ],
+        "section": "vod",
+        "confidence": 0.6,
+        "genre": "Thriller (probably)",
+        "broadcaster": "Keshet (if it is the thriller)",
+        "year": null,
+        "age_rating": null,
+        "reasoning": "Same title as Keshet's adult suspense series Kfulim. Not confirmed which show this is: kept out of VOD Young.",
+        "sources": [
+          "https://www.maariv.co.il/culture/tv/Article-671997"
+        ],
+        "needs_review": true,
+        "override": null
+      },
+      "s33": {
+        "title": "מחנה אבא",
+        "alt_titles": [],
+        "section": "vod",
+        "confidence": 0.4,
+        "genre": "unknown",
+        "broadcaster": null,
+        "year": null,
+        "age_rating": null,
+        "reasoning": "No reliable metadata found.",
+        "sources": [],
+        "needs_review": true,
+        "override": null
+      },
+      "s34": {
+        "title": "משפחה בהנפקה",
+        "alt_titles": [],
+        "section": "vod",
+        "confidence": 0.4,
+        "genre": "unknown",
+        "broadcaster": null,
+        "year": null,
+        "age_rating": null,
+        "reasoning": "No reliable metadata found.",
+        "sources": [],
+        "needs_review": true,
+        "override": null
+      },
+      "s35": {
+        "title": "נעלמים",
+        "alt_titles": [
+          "Ne'elamim"
+        ],
+        "section": "vod_young",
+        "confidence": 0.9,
+        "genre": "Youth adventure",
+        "broadcaster": "Nickelodeon Israel",
+        "year": null,
+        "age_rating": null,
+        "reasoning": "Listed among Nickelodeon Israel's original series.",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Nickelodeon_(Israel)"
+        ],
+        "needs_review": false,
+        "override": null
+      },
+      "s36": {
+        "title": "נסיכת הזמן",
+        "alt_titles": [],
+        "section": "vod",
+        "confidence": 0.5,
+        "genre": "Fantasy (unverified)",
+        "broadcaster": null,
+        "year": null,
+        "age_rating": null,
+        "reasoning": "No confirmed metadata found.",
+        "sources": [],
+        "needs_review": true,
+        "override": null
+      },
+      "s37": {
+        "title": "ספיידרז",
+        "alt_titles": [
+          "Spyders"
+        ],
+        "section": "vod_young",
+        "confidence": 0.9,
+        "genre": "Youth adventure",
+        "broadcaster": "TeenNick Israel / Nickelodeon International",
+        "year": 2020,
+        "age_rating": null,
+        "reasoning": "Nickelodeon live-action youth series first shown on TeenNick Israel.",
+        "sources": [
+          "https://www.nickalive.net/2020_04_07_archive.html?m=1"
+        ],
+        "needs_review": false,
+        "override": null
+      },
+      "s38": {
+        "title": "פוראבר",
+        "alt_titles": [
+          "Forever"
+        ],
+        "section": "vod_young",
+        "confidence": 0.85,
+        "genre": "Youth sci-fi comedy",
+        "broadcaster": "TeenNick Israel, HOT VOD",
+        "year": null,
+        "age_rating": null,
+        "reasoning": "Teen series by Uri Gross on TeenNick.",
+        "sources": [
+          "https://timeout.co.il/פוראבר/"
+        ],
+        "needs_review": false,
+        "override": null
+      },
+      "s39": {
+        "title": "פלמ\"ח",
+        "alt_titles": [
+          "Palmach"
+        ],
+        "section": "vod_young",
+        "confidence": 0.85,
+        "genre": "Teen period adventure",
+        "broadcaster": "yes / TeenNick",
+        "year": 2020,
+        "age_rating": null,
+        "reasoning": "Teen period adventure series; won a children's and youth TV award.",
+        "sources": [
+          "https://www.hamichlol.org.il/%D7%A4%D7%9C%D7%9E%22%D7%97_(%D7%A1%D7%93%D7%A8%D7%AA_%D7%98%D7%9C%D7%95%D7%95%D7%99%D7%96%D7%99%D7%94)",
+          "https://thetvdb.com/series/palmah"
+        ],
+        "needs_review": false,
+        "override": null
+      },
+      "s40": {
+        "title": "פרסונאל פופ סטאר",
+        "alt_titles": [
+          "Personal Pop Star"
+        ],
+        "section": "vod",
+        "confidence": 0.5,
+        "genre": "unknown",
+        "broadcaster": null,
+        "year": null,
+        "age_rating": null,
+        "reasoning": "No reliable metadata found.",
+        "sources": [],
+        "needs_review": true,
+        "override": null
+      },
+      "s41": {
+        "title": "סקיי",
+        "alt_titles": [
+          "Sky"
+        ],
+        "section": "vod",
+        "confidence": 0.4,
+        "genre": "unknown",
+        "broadcaster": null,
+        "year": null,
+        "age_rating": null,
+        "reasoning": "No reliable metadata found.",
+        "sources": [],
+        "needs_review": true,
+        "override": null
+      },
+      "s42": {
+        "title": "משפחה שולטת",
+        "alt_titles": [],
+        "section": "vod_young",
+        "confidence": 0.85,
+        "genre": "Family comedy",
+        "broadcaster": "ערוץ הילדים (yes)",
+        "year": 2014,
+        "age_rating": null,
+        "reasoning": "Children's channel series (2014-2016) about a family that discovers it descends from King David.",
+        "sources": [
+          "https://www.mako.co.il/makoz-extra/Article-123285387ed2c91027.htm"
+        ],
+        "needs_review": false,
+        "override": null
+      },
+      "s43": {
+        "title": "האי",
+        "alt_titles": [
+          "HaI",
+          "The Island"
+        ],
+        "section": "vod_young",
+        "confidence": 0.8,
+        "genre": "Teen drama",
+        "broadcaster": "Israeli youth channel",
+        "year": null,
+        "age_rating": null,
+        "reasoning": "Listed among the best-known Israeli youth series.",
+        "sources": [
+          "https://www.mako.co.il/makoz-extra/Article-4d8c1612280bd91026.htm"
+        ],
+        "needs_review": false,
+        "override": null
+      },
+      "s44": {
+        "title": "בעלת החלומות",
+        "alt_titles": [],
+        "section": "vod",
+        "confidence": 0.9,
+        "genre": "Telenovela",
+        "broadcaster": "HOT (הוט בידור)",
+        "year": 2021,
+        "age_rating": null,
+        "reasoning": "Prime-time telenovela on HOT entertainment, for adults.",
+        "sources": [
+          "https://www.hamichlol.org.il/בעלת_החלומות",
+          "https://www.thetvdb.com/series/baalat-hahalomot"
+        ],
+        "needs_review": false,
+        "override": null
+      },
+      "s45": {
+        "title": "שכונה",
+        "alt_titles": [
+          "Shchuna"
+        ],
+        "section": "vod_young",
+        "confidence": 0.9,
+        "genre": "Youth sitcom",
+        "broadcaster": "Nickelodeon Israel",
+        "year": 2008,
+        "age_rating": null,
+        "reasoning": "Listed among Nickelodeon Israel's original series (Shchuna).",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Nickelodeon_(Israel)"
+        ],
+        "needs_review": false,
+        "override": null
+      },
+      "s46": {
+        "title": "האנטומיה של גריי",
+        "alt_titles": [
+          "Grey's Anatomy"
+        ],
+        "section": "vod",
+        "confidence": 0.95,
+        "genre": "Medical drama",
+        "broadcaster": "ABC (US)",
+        "year": 2005,
+        "age_rating": null,
+        "reasoning": "American prime-time medical drama for adults (TV-14).",
+        "sources": [
+          "general knowledge"
+        ],
+        "needs_review": false,
+        "override": null
+      },
+      "s47": {
+        "title": "תחנה 13",
+        "alt_titles": [],
+        "section": "vod",
+        "confidence": 0.4,
+        "genre": "unknown",
+        "broadcaster": null,
+        "year": null,
+        "age_rating": null,
+        "reasoning": "No reliable metadata found.",
+        "sources": [],
+        "needs_review": true,
+        "override": null
+      },
+      "s48": {
+        "title": "החיים הסודיים של בני החמש",
+        "alt_titles": [
+          "The Secret Life of 5 Year Olds"
+        ],
+        "section": "vod",
+        "confidence": 0.7,
+        "genre": "Documentary",
+        "broadcaster": null,
+        "year": null,
+        "age_rating": null,
+        "reasoning": "Observational documentary about young children, made for a general/parent audience.",
+        "sources": [
+          "general knowledge"
+        ],
+        "needs_review": true,
+        "override": null
+      },
+      "s49": {
+        "title": "הבוזגלוס",
+        "alt_titles": [
+          "The Buzaglos"
+        ],
+        "section": "vod",
+        "confidence": 0.9,
+        "genre": "Docu-reality",
+        "broadcaster": "yes (yes Comedy)",
+        "year": 2017,
+        "age_rating": null,
+        "reasoning": "Docu-reality series about the Bouzaglo family on yes.",
+        "sources": [
+          "https://www.maariv.co.il/culture/tv/Article-756533",
+          "https://www.thetvdb.com/series/the-buzaglos"
+        ],
+        "needs_review": false,
+        "override": null
+      },
+      "s50": {
+        "title": "זגורי אמפריה",
+        "alt_titles": [
+          "Zaguri Imperia"
+        ],
+        "section": "vod",
+        "confidence": 0.9,
+        "genre": "Comedy-drama",
+        "broadcaster": "HOT",
+        "year": 2014,
+        "age_rating": null,
+        "reasoning": "Prime-time Israeli family comedy-drama for adults.",
+        "sources": [
+          "https://en.wikipedia.com/wiki/Zaguri_Imperia"
+        ],
+        "needs_review": false,
+        "override": null
+      },
+      "s51": {
+        "title": "הילדים מגבעת נפולאון",
+        "alt_titles": [
+          "Ha-Yeladim Mi'Givat Napoleon"
+        ],
+        "section": "vod_young",
+        "confidence": 0.9,
+        "genre": "Children's mystery drama",
+        "broadcaster": "ערוץ הילדים",
+        "year": 2001,
+        "age_rating": null,
+        "reasoning": "Children's drama (2001-2004) on the children's channel; won the Israeli Academy award for best children's series.",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Ha-Yeladim_Mi%27Givat_Napoleon"
+        ],
+        "needs_review": false,
+        "override": null
+      },
+      "s52": {
+        "title": "קורה בע\"ה",
+        "alt_titles": [],
+        "section": "vod",
+        "confidence": 0.4,
+        "genre": "unknown",
+        "broadcaster": null,
+        "year": null,
+        "age_rating": null,
+        "reasoning": "No reliable metadata found (possibly a different spelling of HOT's reality show Koka Inc.).",
+        "sources": [],
+        "needs_review": true,
+        "override": null
+      },
+      "s53": {
+        "title": "הבאר",
+        "alt_titles": [],
+        "section": "vod",
+        "confidence": 0.4,
+        "genre": "unknown",
+        "broadcaster": null,
+        "year": null,
+        "age_rating": null,
+        "reasoning": "No reliable metadata found.",
+        "sources": [],
+        "needs_review": true,
+        "override": null
+      },
+      "s54": {
+        "title": "היורשים",
+        "alt_titles": [],
+        "section": "vod",
+        "confidence": 0.5,
+        "genre": "Drama (unverified)",
+        "broadcaster": null,
+        "year": null,
+        "age_rating": null,
+        "reasoning": "No youth series by this name was found; a 2026 Kan 11 drama for adults has this title. Kept out of VOD Young.",
+        "sources": [
+          "https://timeout.co.il/מה-רואים-הלילה-170526/"
+        ],
+        "needs_review": true,
+        "override": null
+      },
+      "s55": {
+        "title": "כרמל",
+        "alt_titles": [],
+        "section": "vod",
+        "confidence": 0.4,
+        "genre": "unknown",
+        "broadcaster": null,
+        "year": null,
+        "age_rating": null,
+        "reasoning": "No reliable metadata found (possibly Kan Educational's 'כראמל', unconfirmed).",
+        "sources": [],
+        "needs_review": true,
+        "override": null
+      },
+      "s56": {
+        "title": "השמיניה",
+        "alt_titles": [
+          "HaShminiya"
+        ],
+        "section": "vod_young",
+        "confidence": 0.8,
+        "genre": "Teen drama",
+        "broadcaster": "ערוץ הילדים (HOT)",
+        "year": 2005,
+        "age_rating": null,
+        "reasoning": "Teen drama broadcast on the children's channel.",
+        "sources": [
+          "general knowledge"
+        ],
+        "needs_review": false,
+        "override": null
+      },
+      "s57": {
+        "title": "מורשות",
+        "alt_titles": [],
+        "section": "vod",
+        "confidence": 0.3,
+        "genre": "unknown",
+        "broadcaster": null,
+        "year": null,
+        "age_rating": null,
+        "reasoning": "No reliable metadata found.",
+        "sources": [],
+        "needs_review": true,
+        "override": null
+      },
+      "s58": {
+        "title": "גולדה ומאיר",
+        "alt_titles": [],
+        "section": "vod_young",
+        "confidence": 0.85,
+        "genre": "Kids comedy",
+        "broadcaster": "TeenNick Israel",
+        "year": 2022,
+        "age_rating": null,
+        "reasoning": "Kids comedy series on TeenNick Israel (2022).",
+        "sources": [
+          "https://thetvdb.com/series/golda-and-meir"
+        ],
+        "needs_review": false,
+        "override": null
+      }
+    }
+  }
+}

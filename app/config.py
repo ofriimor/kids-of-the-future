@@ -114,6 +114,7 @@ class Settings(BaseModel):
     # --- video on demand (see config/vod.json) -----------------------------------------
     vod_enabled: bool = True
     vod_config: Path = PROJECT_ROOT / "config" / "vod.json"
+    vod_classification: Path = PROJECT_ROOT / "config" / "classification.json"  # VOD vs VOD Young
     vod_db: Path = PROJECT_ROOT / "data" / "vod.sqlite3"  # git-ignored
     # Signs playback links. Empty = a random secret kept in the VOD database.
     vod_secret: SecretStr = SecretStr("")

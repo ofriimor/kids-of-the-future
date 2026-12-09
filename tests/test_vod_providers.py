@@ -288,3 +288,37 @@ async def test_channel_catalog_through_the_gateway(settings, tmp_path):
     assert verify(media_key("t" * 40), url.rsplit("/", 1)[1], 0).message_id == 5
     settings.gateway_direct_media = False
     assert prov.direct_url(ep, 2_000_000_000) is None
+
+
+@pytest.mark.anyio
+async def test_two_libraries_from_the_classification(settings, tmp_path):
+    """Each series lands in exactly one library; the same title from two sources is listed once."""
+    import json as _json
+
+    from app.catalog import Catalog, CatalogEpisode, save_catalog_file
+    from app.models import Show
+    from app.vod.providers.channel_catalog import ChannelCatalogProvider
+
+    shows = [Show(id="s1", title="ילדים", number=1), Show(id="s2", title="מבוגרים", number=2),
+             Show(id="s3", title="לא ידוע", number=3)]
+    eps = [CatalogEpisode(id=f"{s.id}:d{i}", show_id=s.id, season=1, episode=i, duration_seconds=60, message_id=i,
+                          doc_id=n * 10 + i, size=1000, mime_type="video/mp4")
+           for n, s in enumerate(shows) for i in (1, 2)]
+    path = tmp_path / "catalog.json"
+    save_catalog_file(Catalog(epoch=0, generated_at=0, shows=shows, episodes=eps), path)
+    settings.vod_classification = tmp_path / "classification.json"
+    settings.vod_classification.write_text(_json.dumps({"providers": {"ch": {
+        "s1": {"title": "ילדים", "section": "vod_young", "confidence": 0.9, "needs_review": False},
+        "s2": {"title": "מבוגרים", "section": "vod", "confidence": 0.9, "needs_review": False}}}}), encoding="utf-8")
+    from app.vod.service import VodService
+    from app.vod.store import VodStore
+    from app.vod.config import VodConfig
+
+    pc = ProviderConfig(id="ch", type="channel_catalog", allow=["*"], options={"path": str(path)})
+    prov = ChannelCatalogProvider(pc, ctx(settings, tmp_path), streamer=_Streamer())
+    svc = VodService(settings, VodConfig(providers=[pc]), VodStore(tmp_path / "lib.sqlite3"), {"ch": prov})
+    await svc.sync.sync(force=True)
+    young = [c.title for c in svc.catalog("vod_young").shows]
+    general = sorted(c.title for c in svc.catalog("vod").shows)
+    assert young == ["ילדים"] and general == ["לא ידוע", "מבוגרים"]  # unknown never lands in VOD Young
+    assert len(svc.catalog().shows) == 3

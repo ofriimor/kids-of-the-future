@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import secrets
+from typing import Literal
 from collections.abc import Callable
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
@@ -79,8 +80,9 @@ def build_vod_router(settings: Settings, get_service: Callable[[Request], VodSer
         return VodStatus(enabled=True)
 
     @router.get("/api/vod/shows", response_model=CatalogResponse)
-    async def shows(request: Request):
-        return JSONResponse(service(request).catalog().model_dump(), headers={"cache-control": "private, max-age=15"})
+    async def shows(request: Request, section: Literal["vod", "vod_young"] | None = None):
+        return JSONResponse(service(request).catalog(section).model_dump(),
+                            headers={"cache-control": "private, max-age=15"})
 
     @router.get("/api/vod/shows/{show_id}", response_model=ShowDetail)
     async def show(show_id: str, request: Request):

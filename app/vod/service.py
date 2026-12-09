@@ -21,6 +21,7 @@ import time
 from collections.abc import AsyncIterator, Callable
 
 from app.config import Settings
+from app.vod.classification import Classifier, normalize_title
 from app.vod.config import VodConfig, VodConfigError, load_vod_config
 from app.vod.models import (
     CatalogResponse,
@@ -83,6 +84,7 @@ class VodService:
         self.providers = providers
         self.clock = clock
         self.sync = SyncService(store, providers, clock)
+        self.classifier = Classifier.load(settings.vod_classification)
         self.stateless = settings.serverless
         self._refresh_lock = asyncio.Lock()
         self._last_refresh: float | None = None
@@ -184,17 +186,24 @@ class VodService:
             poster_url=f"/api/vod/posters/{show.id}" if show.has_poster else None,
             season_count=len({e.season for e in eps}), episode_count=len(eps),
             new_episodes=sum(1 for e in eps if now - e.first_seen < NEW_WINDOW),
+            section=self.classifier.lookup(show.provider_id, show.external_id, show.title).effective_section,
         )
 
     # ------------------------------------------------------------ catalog
-    def catalog(self) -> CatalogResponse:
-        cards = []
+    def catalog(self, section: str | None = None) -> CatalogResponse:
+        by_title: dict[str, ShowCard] = {}
         for show in self.store.shows(set(self.providers)):
             if not self._visible_show(show):
                 continue
             eps = self._playable(show)
-            if eps:
-                cards.append(self._card(show, eps))
+            if not eps:
+                continue
+            card = self._card(show, eps)
+            # The same series from two sources: list it once, the copy with more playable episodes.
+            key = normalize_title(card.title)
+            if key not in by_title or card.episode_count > by_title[key].episode_count:
+                by_title[key] = card
+        cards = [c for c in by_title.values() if section is None or c.section == section]
         return CatalogResponse(shows=cards, updated_at=self.store.last_change())
 
     def show_detail(self, show_id: str) -> ShowDetail:
