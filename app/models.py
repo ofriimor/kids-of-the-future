@@ -39,7 +39,7 @@ class Episode(BaseModel):
     show_id: str = Field(pattern=ID_PATTERN)
     show_title: str
     season: int = Field(ge=1, le=999)
-    episode: int = Field(ge=1, le=9999)
+    episode: int = Field(ge=0, le=9999)
     title: str = ""
     duration_seconds: float = Field(gt=0, le=6 * 3600)
     # True when the source gave no duration: the value is a planning estimate,

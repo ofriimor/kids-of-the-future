@@ -87,6 +87,7 @@ class BlockCache:
 
 MAX_SHORT_WAIT = 10  # seconds: Telegram's "wait N s" up to this is waited out, longer ones fail
 FLOOD_RETRIES = 4
+BULK_WINDOW = 3  # blocks a bulk read (the converter) fetches at once
 
 
 class CachingStreamer(TelegramStreamer):
@@ -146,18 +147,55 @@ class CachingStreamer(TelegramStreamer):
     def _loader(self, gw, msg, ep: CatalogEpisode, index: int):
         return lambda: self._download_block(gw, msg, ep, index)
 
-    async def _iter_range(self, msg, ep: CatalogEpisode, start: int, end: int) -> AsyncIterator[bytes]:
+    async def _iter_range(self, msg, ep: CatalogEpisode, start: int, end: int, cache: bool = True
+                          ) -> AsyncIterator[bytes]:
         gw = await self._connected()
         first, last = start // BLOCK, end // BLOCK
+        if not cache:
+            async for piece in self._iter_bulk(gw, msg, ep, start, end):
+                yield piece
+            return
         for index in range(first, last + 1):
+            key = (ep.doc_id, index)
             if index + 1 <= last or index + 1 < -(-ep.size // BLOCK):  # read ahead (also past this response)
                 self.cache.start((ep.doc_id, index + 1), self._loader(gw, msg, ep, index + 1))
-            data = await self.cache.get((ep.doc_id, index), self._loader(gw, msg, ep, index))
+            data = await self.cache.get(key, self._loader(gw, msg, ep, index))
             base = index * BLOCK
             lo, hi = max(start, base) - base, min(end + 1, base + len(data)) - base
             if hi <= lo:
                 break
             yield data[lo:hi]
+
+    async def _iter_bulk(self, gw, msg, ep: CatalogEpisode, start: int, end: int) -> AsyncIterator[bytes]:
+        """A bulk read (the converter): BULK_WINDOW blocks at a time, none kept in the viewers' cache.
+
+        Its downloads share the ``parallel`` limit with viewers, so it can't crowd them out.
+        """
+        first, last = start // BLOCK, end // BLOCK
+        tasks: dict[int, asyncio.Task] = {}
+
+        def fetch(i: int) -> asyncio.Task:
+            cached = self.cache._blocks.get((ep.doc_id, i))
+            if cached is not None:
+                fut = asyncio.get_running_loop().create_future()
+                fut.set_result(cached)
+                return fut
+            return asyncio.create_task(self._download_block(gw, msg, ep, i))
+
+        try:
+            for index in range(first, last + 1):
+                for i in range(index, min(last, index + BULK_WINDOW - 1) + 1):
+                    if i not in tasks:
+                        tasks[i] = fetch(i)
+                data = await tasks.pop(index)
+                base = index * BLOCK
+                lo, hi = max(start, base) - base, min(end + 1, base + len(data)) - base
+                if hi <= lo:
+                    break
+                yield data[lo:hi]
+        finally:
+            for t in tasks.values():
+                t.cancel()
 
     async def warm(self, ep: CatalogEpisode, blocks: int = 2) -> None:
         """Fetch the start of an episode into the cache (during the sponsor screen)."""

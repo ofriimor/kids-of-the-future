@@ -26,6 +26,8 @@ import time
 
 from app.catalog import Catalog, CatalogEpisode, load_catalog_file, save_catalog_file
 from app.config import load_settings
+from app.converted import ConvertedStore, apply_to_catalog
+from app.episode_numbers import drop_cross_series_duplicates, renumber
 from app.vod.classification import add_new_series
 from app.providers.base import ProviderError
 from app.providers.telegram_provider import TelegramProvider
@@ -81,6 +83,7 @@ async def main(argv: list[str]) -> int:
         partial = bool(args.series or args.missing)
 
         episodes: list[CatalogEpisode] = []
+        names: dict[str, dict] = {}  # episode id -> the video's file name (states the real season/episode)
         done: list = []
         empty_streak = 0
         for i, show in enumerate(wanted, 1):
@@ -107,6 +110,7 @@ async def main(argv: list[str]) -> int:
                 if ref is None:
                     continue
                 msg_id, video = ref
+                names[ep.id] = {"file_name": video.file_name, "doc_id": video.doc_id}
                 episodes.append(CatalogEpisode(
                     id=ep.id, show_id=ep.show_id, season=ep.season, episode=ep.episode, title=ep.title,
                     duration_seconds=ep.duration_seconds, duration_estimated=ep.duration_estimated,
@@ -119,6 +123,7 @@ async def main(argv: list[str]) -> int:
 
     now = time.time()
     episodes, dupes = dedupe(episodes)
+    episodes, _ = renumber(episodes, names)  # real season/episode where the file names state them
     if old is not None:
         # Replace only the series fetched successfully; keep the rest as they were.
         rebuilt = {sh.id for sh in done}
@@ -129,9 +134,17 @@ async def main(argv: list[str]) -> int:
               f"{dupes} duplicate(s) dropped.")
         shows = sorted({**{sh.id: sh for sh in old.shows}, **{sh.id: sh for sh in shows}}.values(),
                        key=lambda sh: (sh.number is None, sh.number or 0))
+    order = {sh.id: sh.number if sh.number is not None else 1 << 30 for sh in shows}
+    episodes, crossed = drop_cross_series_duplicates(episodes, order)
+    if crossed:
+        print("Same video files listed under another series too (kept only in the first): "
+              + ", ".join(f"/{sid[1:]}: {n}" for sid, n in crossed.items()))
     keep_epoch = old is not None and (partial or args.keep_epoch)
     epoch = old.epoch if keep_epoch else float(int(now // 60 * 60))
     catalog = Catalog(epoch=epoch, generated_at=now, shows=shows, episodes=episodes)
+    converted = apply_to_catalog(catalog, ConvertedStore(s.converted_dir))  # keep browser-ready copies listed
+    if converted:
+        print(f"{converted} episode(s) listed with their converted MP4 copy.")
     save_catalog_file(catalog, s.catalog_file)
 
     # New series go to VOD, flagged for review, until someone classifies them (never VOD Young by default).

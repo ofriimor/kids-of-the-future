@@ -103,6 +103,35 @@ def parse_season_episode(caption: str) -> tuple[int | None, int | None]:
     return season, episode
 
 
+# Season/episode in a video's file name: "hahamama.S2E8_480P.mp4", "kadabra.S1E1+2_720P.mp4",
+# "נתי מדיה אילת ע1 פ47+48.mp4", "האי ע.2.פ45.avi", "עיר_המלאכים_עונה_1_פרק_51_....mp4"
+FILE_SEASON_EPISODE_RES = [
+    re.compile(r"(?<![A-Za-z])[Ss](\d{1,2}) ?[Ee](\d{1,3})(?: ?[+&-] ?[Ee]?(\d{1,3}))?(?!\d)"),
+    re.compile(r"(?<![א-ת])ע ?\.? ?(\d{1,2}) ?\.? ?פ ?\.? ?(\d{1,3})(?: ?\+ ?(\d{1,3}))?(?!\d)"),
+    re.compile(r"עונה ?(\d{1,2}) ?-? ?פרק ?(\d{1,3})(?: ?\+ ?(\d{1,3}))?(?!\d)"),
+]
+
+
+def parse_file_name(name: str | None) -> tuple[int, int, int] | None:
+    """(season, first episode, last episode) from a video file name, or None if it doesn't say.
+
+    Only names that state both the season and the episode count: a bare number
+    in a file name ("BH 25.mp4", "Rec 003.mp4") is not trusted.
+    """
+    if not name:
+        return None
+    text = re.sub(r"[_.]+", " ", name.rsplit(".", 1)[0] if "." in name else name)
+    text = re.sub(r"\s+", " ", text)
+    for rx in FILE_SEASON_EPISODE_RES:
+        if m := rx.search(text):
+            season, first = int(m.group(1)), int(m.group(2))
+            last = int(m.group(3)) if m.group(3) else first
+            first, last = min(first, last), max(first, last)
+            if season >= 1 and last - first <= 3:
+                return season, first, last
+    return None
+
+
 def caption_title(caption: str) -> str:
     first = next((ln for ln in caption.splitlines() if ln.strip()), "")
     first = SERIES_COMMAND_RE.sub(" ", PAGE_COMMAND_RE.sub(" ", first))

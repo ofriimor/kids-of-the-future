@@ -113,15 +113,18 @@ class TelegramStreamer:
             return msg
 
     # ------------------------------------------------------------ streaming
-    async def open_range(self, ep: CatalogEpisode, start: int, end: int) -> AsyncIterator[bytes]:
+    async def open_range(self, ep: CatalogEpisode, start: int, end: int, *, cache: bool = True
+                         ) -> AsyncIterator[bytes]:
         """Bytes ``start..end`` (inclusive) of the episode.
+
+        ``cache=False``: a bulk read (the converter) that mustn't push viewers' blocks out of a cache.
 
         Fails *before* returning (so the caller can still send an error status)
         if the episode can't be reached; the first block is already fetched.
         """
         for attempt in (1, 2):
             msg = await self._message(ep, refresh=attempt == 2)
-            chunks = self._iter_range(msg, ep, start, end)
+            chunks = self._iter_range(msg, ep, start, end, cache)
             try:
                 first = await chunks.__anext__()
             except StopAsyncIteration:
@@ -134,7 +137,8 @@ class TelegramStreamer:
             return _prepend(first, chunks)
         raise AssertionError("unreachable")
 
-    async def _iter_range(self, msg, ep: CatalogEpisode, start: int, end: int) -> AsyncIterator[bytes]:
+    async def _iter_range(self, msg, ep: CatalogEpisode, start: int, end: int, cache: bool = True
+                          ) -> AsyncIterator[bytes]:
         gw = await self._connected()
         async for chunk in iter_document_range(gw.client, msg.document, ep.size, start, end):
             yield chunk
