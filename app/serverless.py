@@ -64,7 +64,7 @@ def create_serverless_app(
     by_media_id = {ep.media_id: ep for ep in catalog.episodes if ep.playable}
     max_range = settings.serverless_range_mb * 1024 * 1024
 
-    app = FastAPI(title="Retro Kids TV", version="2.0.0")
+    app = FastAPI(title="Retro Kids TV", version="2.0.0", docs_url=None, redoc_url=None, openapi_url=None)
     install_common(app, settings)
     from app.vod.api import build_vod_router
 

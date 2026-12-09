@@ -409,3 +409,13 @@ async def test_short_telegram_rate_limits_are_waited_out(settings):
     _GwLike.client.flood = 99  # Telegram keeps saying wait: give up with a clear error
     with pytest.raises(ProviderError, match="rate limit"):
         await streamer._download_block(_GwLike(), type("M", (), {"document": object()})(), EP(), 2)
+
+
+def test_site_publishes_no_api_docs(gw_settings):
+    from app.serverless import create_serverless_app
+
+    gw_settings.serverless = True
+    site = TestClient(create_serverless_app(gw_settings, catalog=Catalog(epoch=0, generated_at=0, shows=[],
+                                                                         episodes=[])))
+    for path in ("/docs", "/redoc", "/openapi.json"):
+        assert site.get(path).status_code == 404
