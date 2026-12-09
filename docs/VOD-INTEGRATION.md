@@ -33,7 +33,10 @@ that a source requires.
 | Viewer access steps (a source's own required step, completed by the viewer) | `access_step` / `verify_access`, `/vod/sponsor/*` |
 | Allowlist for each source, admin page, kill switch, audit log | `config/vod.json`, `/admin` |
 | Mock source that exercises all of the above (`retrieval_seconds`, `retrieval_fail_every`, `interactive_every`) | `app/vod/providers/mock.py` |
-| Tests | `tests/test_vod_retrieval.py`, `tests/test_vod.py`, `tests/test_vod_providers.py` |
+| Audience libraries (VOD / VOD Young): a new source's series start in VOD, flagged for review, until classified or overridden | `config/classification.json`, `app/vod/classification.py` |
+| Files browsers can't play (AVI, FLV, MKV, WebM): browser-ready MP4 copies, remuxed when possible, re-encoded only when needed, served by the gateway under the same ids and signed links | `scripts/convert_media.py`, `app/media_convert.py`, `app/converted.py` |
+| Real season/episode numbers from the source's file names (only where they're unambiguous) | `app/episode_numbers.py`, `scripts/fix_episode_numbers.py` |
+| Tests | `tests/test_vod_retrieval.py`, `tests/test_vod.py`, `tests/test_vod_providers.py`, `tests/test_convert.py` |
 
 To try the full flow locally, enable the `samples` provider and the sponsor
 screen in `config/vod.json`:
