@@ -1,7 +1,7 @@
 {
  "version": 1,
  "epoch": 1796569320.0,
- "generated_at": 1796775813.0671413,
+ "generated_at": 1796815119.443969,
  "shows": [
   {
    "id": "s0",
@@ -3772,12 +3772,14 @@
    "season": 1,
    "episode": 10,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1357.04,
+   "duration_estimated": false,
    "message_id": 10194,
    "doc_id": 511251668302561487,
-   "size": 141696616,
-   "mime_type": "video/x-flv"
+   "size": 141067753,
+   "mime_type": "video/mp4",
+   "source_size": 141696616,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561488",
@@ -3785,12 +3787,14 @@
    "season": 1,
    "episode": 11,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1380.04,
+   "duration_estimated": false,
    "message_id": 10195,
    "doc_id": 511251668302561488,
-   "size": 144110355,
-   "mime_type": "video/x-flv"
+   "size": 143472048,
+   "mime_type": "video/mp4",
+   "source_size": 144110355,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561489",
@@ -3798,12 +3802,14 @@
    "season": 1,
    "episode": 12,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1378.44,
+   "duration_estimated": false,
    "message_id": 10196,
    "doc_id": 511251668302561489,
-   "size": 143934627,
-   "mime_type": "video/x-flv"
+   "size": 143295944,
+   "mime_type": "video/mp4",
+   "source_size": 143934627,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561490",
@@ -3811,12 +3817,14 @@
    "season": 1,
    "episode": 13,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1321.04,
+   "duration_estimated": false,
    "message_id": 10197,
    "doc_id": 511251668302561490,
-   "size": 137962149,
-   "mime_type": "video/x-flv"
+   "size": 137350313,
+   "mime_type": "video/mp4",
+   "source_size": 137962149,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561491",
@@ -3824,12 +3832,14 @@
    "season": 1,
    "episode": 14,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1379.44,
+   "duration_estimated": false,
    "message_id": 10198,
    "doc_id": 511251668302561491,
-   "size": 144055295,
-   "mime_type": "video/x-flv"
+   "size": 143415773,
+   "mime_type": "video/mp4",
+   "source_size": 144055295,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561492",
@@ -3837,12 +3847,14 @@
    "season": 1,
    "episode": 15,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1376.04,
+   "duration_estimated": false,
    "message_id": 10199,
    "doc_id": 511251668302561492,
-   "size": 143648070,
-   "mime_type": "video/x-flv"
+   "size": 143010891,
+   "mime_type": "video/mp4",
+   "source_size": 143648070,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561493",
@@ -3850,12 +3862,14 @@
    "season": 1,
    "episode": 16,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1378.04,
+   "duration_estimated": false,
    "message_id": 10200,
    "doc_id": 511251668302561493,
-   "size": 143905474,
-   "mime_type": "video/x-flv"
+   "size": 143267712,
+   "mime_type": "video/mp4",
+   "source_size": 143905474,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561494",
@@ -3863,12 +3877,14 @@
    "season": 1,
    "episode": 17,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1367.1,
+   "duration_estimated": false,
    "message_id": 10201,
    "doc_id": 511251668302561494,
-   "size": 155850910,
-   "mime_type": "video/x-flv"
+   "size": 155033353,
+   "mime_type": "video/mp4",
+   "source_size": 155850910,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561495",
@@ -3876,12 +3892,14 @@
    "season": 1,
    "episode": 18,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1376.9,
+   "duration_estimated": false,
    "message_id": 10202,
    "doc_id": 511251668302561495,
-   "size": 156756483,
-   "mime_type": "video/x-flv"
+   "size": 155932874,
+   "mime_type": "video/mp4",
+   "source_size": 156756483,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561496",
@@ -3889,12 +3907,14 @@
    "season": 1,
    "episode": 19,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1370.84,
+   "duration_estimated": false,
    "message_id": 10203,
    "doc_id": 511251668302561496,
-   "size": 156085251,
-   "mime_type": "video/x-flv"
+   "size": 155265706,
+   "mime_type": "video/mp4",
+   "source_size": 156085251,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561497",
@@ -3902,12 +3922,14 @@
    "season": 1,
    "episode": 20,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1431.7,
+   "duration_estimated": false,
    "message_id": 10206,
    "doc_id": 511251668302561497,
-   "size": 162635224,
-   "mime_type": "video/x-flv"
+   "size": 161779467,
+   "mime_type": "video/mp4",
+   "source_size": 162635224,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561498",
@@ -3915,12 +3937,14 @@
    "season": 1,
    "episode": 21,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1382.04,
+   "duration_estimated": false,
    "message_id": 10208,
    "doc_id": 511251668302561498,
-   "size": 144314483,
-   "mime_type": "video/x-flv"
+   "size": 143675084,
+   "mime_type": "video/mp4",
+   "source_size": 144314483,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561499",
@@ -3928,12 +3952,14 @@
    "season": 1,
    "episode": 22,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1382.04,
+   "duration_estimated": false,
    "message_id": 10209,
    "doc_id": 511251668302561499,
-   "size": 144318230,
-   "mime_type": "video/x-flv"
+   "size": 143677757,
+   "mime_type": "video/mp4",
+   "source_size": 144318230,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561500",
@@ -3941,12 +3967,14 @@
    "season": 1,
    "episode": 23,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1381.0,
+   "duration_estimated": false,
    "message_id": 10210,
    "doc_id": 511251668302561500,
-   "size": 144190012,
-   "mime_type": "video/x-flv"
+   "size": 143549308,
+   "mime_type": "video/mp4",
+   "source_size": 144190012,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561501",
@@ -3954,12 +3982,14 @@
    "season": 1,
    "episode": 24,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1380.12,
+   "duration_estimated": false,
    "message_id": 10211,
    "doc_id": 511251668302561501,
-   "size": 144108851,
-   "mime_type": "video/x-flv"
+   "size": 143470689,
+   "mime_type": "video/mp4",
+   "source_size": 144108851,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561502",
@@ -3967,12 +3997,14 @@
    "season": 1,
    "episode": 25,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1378.2,
+   "duration_estimated": false,
    "message_id": 10212,
    "doc_id": 511251668302561502,
-   "size": 200684781,
-   "mime_type": "video/x-flv"
+   "size": 199860049,
+   "mime_type": "video/mp4",
+   "source_size": 200684781,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561503",
@@ -3980,12 +4012,14 @@
    "season": 1,
    "episode": 26,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1409.28,
+   "duration_estimated": false,
    "message_id": 10213,
    "doc_id": 511251668302561503,
-   "size": 128600821,
-   "mime_type": "video/x-flv"
+   "size": 127831366,
+   "mime_type": "video/mp4",
+   "source_size": 128600821,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561504",
@@ -3993,12 +4027,14 @@
    "season": 1,
    "episode": 27,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1407.24,
+   "duration_estimated": false,
    "message_id": 10214,
    "doc_id": 511251668302561504,
-   "size": 128446834,
-   "mime_type": "video/x-flv"
+   "size": 127681223,
+   "mime_type": "video/mp4",
+   "source_size": 128446834,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561505",
@@ -4006,12 +4042,14 @@
    "season": 1,
    "episode": 28,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1412.16,
+   "duration_estimated": false,
    "message_id": 10215,
    "doc_id": 511251668302561505,
-   "size": 128907581,
-   "mime_type": "video/x-flv"
+   "size": 128135211,
+   "mime_type": "video/mp4",
+   "source_size": 128907581,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561506",
@@ -4019,12 +4057,14 @@
    "season": 1,
    "episode": 29,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1407.4,
+   "duration_estimated": false,
    "message_id": 10218,
    "doc_id": 511251668302561506,
-   "size": 128482862,
-   "mime_type": "video/x-flv"
+   "size": 127717523,
+   "mime_type": "video/mp4",
+   "source_size": 128482862,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561527",
@@ -4032,12 +4072,14 @@
    "season": 1,
    "episode": 30,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1406.44,
+   "duration_estimated": false,
    "message_id": 10219,
    "doc_id": 511251668302561527,
-   "size": 128388894,
-   "mime_type": "video/x-flv"
+   "size": 127622804,
+   "mime_type": "video/mp4",
+   "source_size": 128388894,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561512",
@@ -4045,12 +4087,14 @@
    "season": 1,
    "episode": 31,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1409.28,
+   "duration_estimated": false,
    "message_id": 10220,
    "doc_id": 511251668302561512,
-   "size": 128636756,
-   "mime_type": "video/x-flv"
+   "size": 127868293,
+   "mime_type": "video/mp4",
+   "source_size": 128636756,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561513",
@@ -4058,12 +4102,14 @@
    "season": 1,
    "episode": 32,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1410.2,
+   "duration_estimated": false,
    "message_id": 10221,
    "doc_id": 511251668302561513,
-   "size": 128710422,
-   "mime_type": "video/x-flv"
+   "size": 127942340,
+   "mime_type": "video/mp4",
+   "source_size": 128710422,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561514",
@@ -4071,12 +4117,14 @@
    "season": 1,
    "episode": 33,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1410.52,
+   "duration_estimated": false,
    "message_id": 10222,
    "doc_id": 511251668302561514,
-   "size": 128766100,
-   "mime_type": "video/x-flv"
+   "size": 127997275,
+   "mime_type": "video/mp4",
+   "source_size": 128766100,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561515",
@@ -4084,12 +4132,14 @@
    "season": 1,
    "episode": 34,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1409.48,
+   "duration_estimated": false,
    "message_id": 10223,
    "doc_id": 511251668302561515,
-   "size": 128677789,
-   "mime_type": "video/x-flv"
+   "size": 127913849,
+   "mime_type": "video/mp4",
+   "source_size": 128677789,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561516",
@@ -4097,12 +4147,14 @@
    "season": 1,
    "episode": 35,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1410.64,
+   "duration_estimated": false,
    "message_id": 10224,
    "doc_id": 511251668302561516,
-   "size": 128751474,
-   "mime_type": "video/x-flv"
+   "size": 127982620,
+   "mime_type": "video/mp4",
+   "source_size": 128751474,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561517",
@@ -4110,12 +4162,14 @@
    "season": 1,
    "episode": 36,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1406.68,
+   "duration_estimated": false,
    "message_id": 10225,
    "doc_id": 511251668302561517,
-   "size": 128415431,
-   "mime_type": "video/x-flv"
+   "size": 127645982,
+   "mime_type": "video/mp4",
+   "source_size": 128415431,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561518",
@@ -4123,12 +4177,14 @@
    "season": 1,
    "episode": 37,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1409.16,
+   "duration_estimated": false,
    "message_id": 10226,
    "doc_id": 511251668302561518,
-   "size": 128629763,
-   "mime_type": "video/x-flv"
+   "size": 127861834,
+   "mime_type": "video/mp4",
+   "source_size": 128629763,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561519",
@@ -4136,12 +4192,14 @@
    "season": 1,
    "episode": 38,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1410.12,
+   "duration_estimated": false,
    "message_id": 10227,
    "doc_id": 511251668302561519,
-   "size": 128718719,
-   "mime_type": "video/x-flv"
+   "size": 127951941,
+   "mime_type": "video/mp4",
+   "source_size": 128718719,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561520",
@@ -4149,12 +4207,14 @@
    "season": 1,
    "episode": 39,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1410.64,
+   "duration_estimated": false,
    "message_id": 10230,
    "doc_id": 511251668302561520,
-   "size": 128798041,
-   "mime_type": "video/x-flv"
+   "size": 128032103,
+   "mime_type": "video/mp4",
+   "source_size": 128798041,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561521",
@@ -4162,12 +4222,14 @@
    "season": 1,
    "episode": 40,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1409.56,
+   "duration_estimated": false,
    "message_id": 10231,
    "doc_id": 511251668302561521,
-   "size": 128655732,
-   "mime_type": "video/x-flv"
+   "size": 127885884,
+   "mime_type": "video/mp4",
+   "source_size": 128655732,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561522",
@@ -4175,12 +4237,14 @@
    "season": 1,
    "episode": 41,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1408.16,
+   "duration_estimated": false,
    "message_id": 10233,
    "doc_id": 511251668302561522,
-   "size": 128603644,
-   "mime_type": "video/x-flv"
+   "size": 127836718,
+   "mime_type": "video/mp4",
+   "source_size": 128603644,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561523",
@@ -4188,12 +4252,14 @@
    "season": 1,
    "episode": 42,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1409.52,
+   "duration_estimated": false,
    "message_id": 10234,
    "doc_id": 511251668302561523,
-   "size": 135225741,
-   "mime_type": "video/x-flv"
+   "size": 134658917,
+   "mime_type": "video/mp4",
+   "source_size": 135225741,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561524",
@@ -4201,12 +4267,14 @@
    "season": 1,
    "episode": 43,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1409.2,
+   "duration_estimated": false,
    "message_id": 10235,
    "doc_id": 511251668302561524,
-   "size": 135222202,
-   "mime_type": "video/x-flv"
+   "size": 134654487,
+   "mime_type": "video/mp4",
+   "source_size": 135222202,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561525",
@@ -4214,12 +4282,14 @@
    "season": 1,
    "episode": 44,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1408.2,
+   "duration_estimated": false,
    "message_id": 10236,
    "doc_id": 511251668302561525,
-   "size": 135100398,
-   "mime_type": "video/x-flv"
+   "size": 134531667,
+   "mime_type": "video/mp4",
+   "source_size": 135100398,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561526",
@@ -4227,12 +4297,14 @@
    "season": 1,
    "episode": 45,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1409.72,
+   "duration_estimated": false,
    "message_id": 10237,
    "doc_id": 511251668302561526,
-   "size": 135218484,
-   "mime_type": "video/x-flv"
+   "size": 134649563,
+   "mime_type": "video/mp4",
+   "source_size": 135218484,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561528",
@@ -4240,12 +4312,14 @@
    "season": 1,
    "episode": 46,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1410.68,
+   "duration_estimated": false,
    "message_id": 10238,
    "doc_id": 511251668302561528,
-   "size": 135189930,
-   "mime_type": "video/x-flv"
+   "size": 134617088,
+   "mime_type": "video/mp4",
+   "source_size": 135189930,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561529",
@@ -4253,12 +4327,14 @@
    "season": 1,
    "episode": 47,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1408.56,
+   "duration_estimated": false,
    "message_id": 10239,
    "doc_id": 511251668302561529,
-   "size": 135009425,
-   "mime_type": "video/x-flv"
+   "size": 134440706,
+   "mime_type": "video/mp4",
+   "source_size": 135009425,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561530",
@@ -4266,12 +4342,14 @@
    "season": 1,
    "episode": 48,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1406.64,
+   "duration_estimated": false,
    "message_id": 10242,
    "doc_id": 511251668302561530,
-   "size": 134820630,
-   "mime_type": "video/x-flv"
+   "size": 134253118,
+   "mime_type": "video/mp4",
+   "source_size": 134820630,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561531",
@@ -4279,12 +4357,14 @@
    "season": 1,
    "episode": 49,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1409.32,
+   "duration_estimated": false,
    "message_id": 10243,
    "doc_id": 511251668302561531,
-   "size": 135140915,
-   "mime_type": "video/x-flv"
+   "size": 134571687,
+   "mime_type": "video/mp4",
+   "source_size": 135140915,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561532",
@@ -4292,12 +4372,14 @@
    "season": 1,
    "episode": 50,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1410.24,
+   "duration_estimated": false,
    "message_id": 10244,
    "doc_id": 511251668302561532,
-   "size": 135234332,
-   "mime_type": "video/x-flv"
+   "size": 134662549,
+   "mime_type": "video/mp4",
+   "source_size": 135234332,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561533",
@@ -4305,12 +4387,14 @@
    "season": 1,
    "episode": 51,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1405.56,
+   "duration_estimated": false,
    "message_id": 10245,
    "doc_id": 511251668302561533,
-   "size": 134776911,
-   "mime_type": "video/x-flv"
+   "size": 134207057,
+   "mime_type": "video/mp4",
+   "source_size": 134776911,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561534",
@@ -4318,12 +4402,14 @@
    "season": 1,
    "episode": 52,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1401.6,
+   "duration_estimated": false,
    "message_id": 10246,
    "doc_id": 511251668302561534,
-   "size": 134536958,
-   "mime_type": "video/x-flv"
+   "size": 133973043,
+   "mime_type": "video/mp4",
+   "source_size": 134536958,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561535",
@@ -4331,12 +4417,14 @@
    "season": 1,
    "episode": 53,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1404.44,
+   "duration_estimated": false,
    "message_id": 10247,
    "doc_id": 511251668302561535,
-   "size": 134703505,
-   "mime_type": "video/x-flv"
+   "size": 134137323,
+   "mime_type": "video/mp4",
+   "source_size": 134703505,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561536",
@@ -4344,12 +4432,14 @@
    "season": 1,
    "episode": 54,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1405.48,
+   "duration_estimated": false,
    "message_id": 10248,
    "doc_id": 511251668302561536,
-   "size": 135046392,
-   "mime_type": "video/x-flv"
+   "size": 134482126,
+   "mime_type": "video/mp4",
+   "source_size": 135046392,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561537",
@@ -4357,12 +4447,14 @@
    "season": 1,
    "episode": 55,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1383.68,
+   "duration_estimated": false,
    "message_id": 10249,
    "doc_id": 511251668302561537,
-   "size": 132737983,
-   "mime_type": "video/x-flv"
+   "size": 132179520,
+   "mime_type": "video/mp4",
+   "source_size": 132737983,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561538",
@@ -4370,12 +4462,14 @@
    "season": 1,
    "episode": 56,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1391.52,
+   "duration_estimated": false,
    "message_id": 10250,
    "doc_id": 511251668302561538,
-   "size": 133437427,
-   "mime_type": "video/x-flv"
+   "size": 132875682,
+   "mime_type": "video/mp4",
+   "source_size": 133437427,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561539",
@@ -4383,12 +4477,14 @@
    "season": 1,
    "episode": 57,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1407.28,
+   "duration_estimated": false,
    "message_id": 10251,
    "doc_id": 511251668302561539,
-   "size": 135031799,
-   "mime_type": "video/x-flv"
+   "size": 134465835,
+   "mime_type": "video/mp4",
+   "source_size": 135031799,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561540",
@@ -4396,12 +4492,14 @@
    "season": 1,
    "episode": 58,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1400.6,
+   "duration_estimated": false,
    "message_id": 10254,
    "doc_id": 511251668302561540,
-   "size": 134286460,
-   "mime_type": "video/x-flv"
+   "size": 133720384,
+   "mime_type": "video/mp4",
+   "source_size": 134286460,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561544",
@@ -4409,12 +4507,14 @@
    "season": 1,
    "episode": 59,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1403.52,
+   "duration_estimated": false,
    "message_id": 10255,
    "doc_id": 511251668302561544,
-   "size": 134979937,
-   "mime_type": "video/x-flv"
+   "size": 134415803,
+   "mime_type": "video/mp4",
+   "source_size": 134979937,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561543",
@@ -4422,12 +4522,14 @@
    "season": 1,
    "episode": 60,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1396.96,
+   "duration_estimated": false,
    "message_id": 10256,
    "doc_id": 511251668302561543,
-   "size": 133941491,
-   "mime_type": "video/x-flv"
+   "size": 133370688,
+   "mime_type": "video/mp4",
+   "source_size": 133941491,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s2:d511251668302561541",
@@ -4435,12 +4537,14 @@
    "season": 1,
    "episode": 61,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1402.64,
+   "duration_estimated": false,
    "message_id": 10257,
    "doc_id": 511251668302561541,
-   "size": 134497865,
-   "mime_type": "video/x-flv"
+   "size": 133923381,
+   "mime_type": "video/mp4",
+   "source_size": 134497865,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s14:d6008206304147933602",
@@ -15628,12 +15732,14 @@
    "season": 2,
    "episode": 5,
    "title": "ספיידרז - עונה 2 פרק 5",
-   "duration_seconds": 1281.0,
+   "duration_seconds": 1281.29,
    "duration_estimated": false,
    "message_id": 11352,
    "doc_id": 5949588543247485846,
-   "size": 511809107,
-   "mime_type": "video/x-matroska"
+   "size": 512355627,
+   "mime_type": "video/mp4",
+   "source_size": 511809107,
+   "source_mime": "video/x-matroska"
   },
   {
    "id": "s37:d5953939053060557866",
@@ -15641,12 +15747,14 @@
    "season": 2,
    "episode": 6,
    "title": "ספיידרז - עונה 2 פרק 6",
-   "duration_seconds": 1464.0,
+   "duration_seconds": 1463.76,
    "duration_estimated": false,
    "message_id": 11355,
    "doc_id": 5953939053060557866,
-   "size": 205491999,
-   "mime_type": "video/x-matroska"
+   "size": 206591452,
+   "mime_type": "video/mp4",
+   "source_size": 205491999,
+   "source_mime": "video/x-matroska"
   },
   {
    "id": "s37:d5958450297729714888",
@@ -23246,12 +23354,14 @@
    "season": 1,
    "episode": 1,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1482.0,
+   "duration_estimated": false,
    "message_id": 12163,
    "doc_id": 5949296223478352564,
-   "size": 349066072,
-   "mime_type": "video/x-matroska"
+   "size": 350040684,
+   "mime_type": "video/mp4",
+   "source_size": 349066072,
+   "source_mime": "video/x-matroska"
   },
   {
    "id": "s55:d5951548023292037441",
@@ -23259,12 +23369,14 @@
    "season": 1,
    "episode": 2,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1630.28,
+   "duration_estimated": false,
    "message_id": 12164,
    "doc_id": 5951548023292037441,
-   "size": 339864936,
-   "mime_type": "video/x-matroska"
+   "size": 340934783,
+   "mime_type": "video/mp4",
+   "source_size": 339864936,
+   "source_mime": "video/x-matroska"
   },
   {
    "id": "s55:d5953803559727270750",
@@ -23272,12 +23384,14 @@
    "season": 1,
    "episode": 3,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1575.52,
+   "duration_estimated": false,
    "message_id": 12165,
    "doc_id": 5953803559727270750,
-   "size": 333253706,
-   "mime_type": "video/x-matroska"
+   "size": 334280711,
+   "mime_type": "video/mp4",
+   "source_size": 333253706,
+   "source_mime": "video/x-matroska"
   },
   {
    "id": "s55:d5958636969893301507",
@@ -23285,12 +23399,14 @@
    "season": 1,
    "episode": 4,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1583.92,
+   "duration_estimated": false,
    "message_id": 12166,
    "doc_id": 5958636969893301507,
-   "size": 322365131,
-   "mime_type": "video/x-matroska"
+   "size": 323396094,
+   "mime_type": "video/mp4",
+   "source_size": 322365131,
+   "source_mime": "video/x-matroska"
   },
   {
    "id": "s55:d5969841057804849310",
@@ -23298,12 +23414,14 @@
    "season": 1,
    "episode": 5,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1638.0,
+   "duration_estimated": false,
    "message_id": 12167,
    "doc_id": 5969841057804849310,
-   "size": 279529794,
-   "mime_type": "video/x-matroska"
+   "size": 280736293,
+   "mime_type": "video/mp4",
+   "source_size": 279529794,
+   "source_mime": "video/x-matroska"
   },
   {
    "id": "s55:d5971862338133821978",
@@ -23311,12 +23429,14 @@
    "season": 1,
    "episode": 6,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1563.52,
+   "duration_estimated": false,
    "message_id": 12168,
    "doc_id": 5971862338133821978,
-   "size": 327816270,
-   "mime_type": "video/x-matroska"
+   "size": 328839814,
+   "mime_type": "video/mp4",
+   "source_size": 327816270,
+   "source_mime": "video/x-matroska"
   },
   {
    "id": "s50:d670201072123381249",
@@ -23324,12 +23444,14 @@
    "season": 1,
    "episode": 1,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 2726.74,
+   "duration_estimated": false,
    "message_id": 12187,
    "doc_id": 670201072123381249,
-   "size": 188598833,
-   "mime_type": "video/webm"
+   "size": 282676179,
+   "mime_type": "video/mp4",
+   "source_size": 188598833,
+   "source_mime": "video/webm"
   },
   {
    "id": "s50:d670201072123381251",
@@ -23493,12 +23615,14 @@
    "season": 2,
    "episode": 14,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 2812.8,
+   "duration_estimated": false,
    "message_id": 12202,
    "doc_id": 670201072123381291,
-   "size": 204985489,
-   "mime_type": "video/x-flv"
+   "size": 279944922,
+   "mime_type": "video/mp4",
+   "source_size": 204985489,
+   "source_mime": "video/x-flv"
   },
   {
    "id": "s50:d670201072123382011",
@@ -23545,12 +23669,14 @@
    "season": 2,
    "episode": 18,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 2783.24,
+   "duration_estimated": false,
    "message_id": 12206,
    "doc_id": 670201072123381295,
-   "size": 462399686,
-   "mime_type": "video/x-msvideo"
+   "size": 312671024,
+   "mime_type": "video/mp4",
+   "source_size": 462399686,
+   "source_mime": "video/x-msvideo"
   },
   {
    "id": "s50:d670201072123381297",
@@ -23558,12 +23684,14 @@
    "season": 2,
    "episode": 19,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 2781.96,
+   "duration_estimated": false,
    "message_id": 12207,
    "doc_id": 670201072123381297,
-   "size": 462393864,
-   "mime_type": "video/x-msvideo"
+   "size": 328839966,
+   "mime_type": "video/mp4",
+   "source_size": 462393864,
+   "source_mime": "video/x-msvideo"
   },
   {
    "id": "s50:d670201072123381298",
