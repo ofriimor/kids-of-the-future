@@ -919,6 +919,7 @@ body[data-mode="vod"] .stage { grid-template-columns: minmax(0, 1fr) minmax(300p
 }
 @media (max-width: 520px) {
   .mode-button { font-size: var(--step-0); padding: 0.35rem 0.6rem; }
+  .mode-button svg { display: none; } /* three tabs on a phone: words only */
   .transport { flex-wrap: wrap; }
   .seek { flex-basis: 100%; order: 5; }
   .show-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
