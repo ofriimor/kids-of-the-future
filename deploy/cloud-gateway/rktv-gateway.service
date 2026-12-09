@@ -1,0 +1,28 @@
+# Retro Kids TV - Telegram gateway on a Linux VM (systemd).
+# Installed by deploy/cloud-gateway/setup.sh. Restarts after a crash, but at most
+# 6 times in 15 minutes: no endless restart loop (then: journalctl -u rktv-gateway).
+[Unit]
+Description=Retro Kids TV Telegram gateway
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=900
+StartLimitBurst=6
+
+[Service]
+Type=simple
+User=rktv
+Group=rktv
+WorkingDirectory=/opt/rktv
+ExecStart=/opt/rktv/.venv/bin/python -m app.gateway
+Restart=on-failure
+RestartSec=15
+MemoryMax=1500M
+# Least privilege: the app may only write its session folder and its log folder.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/rktv/.telegram /opt/rktv/data
+
+[Install]
+WantedBy=multi-user.target

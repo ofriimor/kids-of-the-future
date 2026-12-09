@@ -1,6 +1,7 @@
 """Private health report for the site and the Telegram gateway.
 
     python -m scripts.status
+    python -m scripts.status --gateway https://rktv-gw.<tailnet>.ts.net   # test another gateway
 
 Reads the gateway secret from .env and asks the gateway for its numbers
 (traffic this month, active viewers, errors, memory, restarts). Nothing here
@@ -25,6 +26,35 @@ def _get(url: str, token: str | None = None, timeout: float = 30) -> dict | None
             return json.load(r)
     except Exception as exc:  # noqa: BLE001
         return {"error": type(exc).__name__}
+
+
+def check_gateway(url: str) -> int:
+    """Test a gateway end to end (before pointing Vercel at it): health, login, one signed video range."""
+    import time
+
+    from app.catalog import load_catalog_file
+    from app.media_links import media_key, sign
+
+    s = load_settings()
+    token = s.telegram_gateway_token.get_secret_value()
+    base = url.rstrip("/")
+    health = _get(f"{base}/health") or {}
+    login = _get(f"{base}/v1/health", token, timeout=60) or {}
+    print(f"{'OK ' if health.get('status') == 'ok' else '!! '}reachable: {health}")
+    print(f"{'OK ' if login.get('telegram') == 'ok' else '!! '}Telegram login: {login.get('telegram', login.get('error'))}")
+    ep = next(e for e in load_catalog_file(s.catalog_file).episodes if e.playable)
+    link = f"{base}/m/{sign(media_key(token), ep, time.time() + 300)}"
+    req = urllib.request.Request(link, headers={"Range": "bytes=0-1048575"})
+    t0 = time.time()
+    try:
+        with urllib.request.urlopen(req, timeout=120) as r:
+            n = len(r.read())
+        ok = r.status == 206 and n == 1048576
+        print(f"{'OK ' if ok else '!! '}video: {r.status}, {n} bytes in {time.time() - t0:.1f} s")
+    except Exception as exc:  # noqa: BLE001
+        ok = False
+        print(f"!! video: {type(exc).__name__}")
+    return 0 if ok and login.get("telegram") == "ok" else 1
 
 
 def main() -> int:
@@ -63,4 +93,6 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "--gateway":
+        sys.exit(check_gateway(sys.argv[2]))
     sys.exit(main())
