@@ -18609,12 +18609,14 @@
    "season": 2,
    "episode": 21,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1443.72,
+   "duration_estimated": false,
    "message_id": 11643,
    "doc_id": 969879486034084287,
-   "size": 208061878,
-   "mime_type": "video/x-msvideo"
+   "size": 261782151,
+   "mime_type": "video/mp4",
+   "source_size": 208061878,
+   "source_mime": "video/x-msvideo"
   },
   {
    "id": "s43:d969879486034084307",
@@ -18622,12 +18624,14 @@
    "season": 2,
    "episode": 22,
    "title": "",
-   "duration_seconds": 1500.0,
-   "duration_estimated": true,
+   "duration_seconds": 1347.24,
+   "duration_estimated": false,
    "message_id": 11644,
    "doc_id": 969879486034084307,
-   "size": 196071648,
-   "mime_type": "video/x-msvideo"
+   "size": 258610202,
+   "mime_type": "video/mp4",
+   "source_size": 196071648,
+   "source_mime": "video/x-msvideo"
   },
   {
    "id": "s43:d969879486034084308",
