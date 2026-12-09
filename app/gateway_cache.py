@@ -85,14 +85,44 @@ class BlockCache:
                 "inflight": len(self._inflight)}
 
 
-class CachingStreamer(TelegramStreamer):
-    """TelegramStreamer that reads through a BlockCache, one block ahead."""
+MAX_SHORT_WAIT = 10  # seconds: Telegram's "wait N s" up to this is waited out, longer ones fail
+FLOOD_RETRIES = 4
 
-    def __init__(self, settings, catalog, cache: BlockCache) -> None:
+
+class CachingStreamer(TelegramStreamer):
+    """TelegramStreamer that reads through a BlockCache, one block ahead.
+
+    Telegram limits how fast one login may download. At most ``parallel`` block
+    downloads run at once, and when Telegram asks to wait (FloodWait) every
+    download pauses until then and retries, instead of failing the viewer.
+    """
+
+    def __init__(self, settings, catalog, cache: BlockCache, parallel: int = 6) -> None:
         super().__init__(settings, catalog)
         self.cache = cache
+        self._parallel = asyncio.Semaphore(parallel)
+        self._resume_at = 0.0  # loop time before which nobody asks Telegram for blocks
+        self.flood_waits = 0
 
     async def _download_block(self, gw, msg, ep: CatalogEpisode, index: int) -> bytes:
+        from telethon import errors
+
+        loop = asyncio.get_running_loop()
+        for attempt in range(FLOOD_RETRIES + 1):
+            delay = self._resume_at - loop.time()
+            if delay > 0:
+                await asyncio.sleep(delay)
+            async with self._parallel:
+                try:
+                    return await self._fetch_block(gw, msg, ep, index)
+                except errors.FloodWaitError as exc:
+                    self.flood_waits += 1
+                    if exc.seconds > MAX_SHORT_WAIT or attempt == FLOOD_RETRIES:
+                        raise ProviderError(f"Telegram rate limit: wait {exc.seconds}s") from None
+                    self._resume_at = max(self._resume_at, loop.time() + exc.seconds + 0.25)
+        raise ProviderError("Telegram rate limit")  # pragma: no cover
+
+    async def _fetch_block(self, gw, msg, ep: CatalogEpisode, index: int) -> bytes:
         from telethon import errors
 
         it = gw.client.iter_download(msg.document, offset=index * BLOCK, request_size=BLOCK, limit=1,
@@ -103,8 +133,8 @@ class CachingStreamer(TelegramStreamer):
             return b""
         except errors.FileReferenceExpiredError:
             raise _ReferenceExpired() from None
-        except errors.FloodWaitError as exc:
-            raise ProviderError(f"Telegram rate limit: wait {exc.seconds}s") from None
+        except errors.FloodWaitError:
+            raise
         except errors.RPCError as exc:
             raise ProviderError(f"Telegram error: {type(exc).__name__}") from None
         except (ConnectionError, OSError, asyncio.TimeoutError) as exc:

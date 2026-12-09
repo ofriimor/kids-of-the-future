@@ -366,3 +366,45 @@ def test_revoked_login_stops_all_attempts(gateway, telegram):
     assert len(telegram.calls) == calls
     assert "no longer valid" in c.get("/v1/health", headers=AUTH).json()["telegram"]
     assert c.get("/v1/stats", headers=AUTH).json()["login_revoked"] is True
+
+
+@pytest.mark.anyio
+async def test_short_telegram_rate_limits_are_waited_out(settings):
+    """Telegram's "wait 1 s" pauses all downloads briefly instead of breaking a viewer's video."""
+    from telethon import errors
+
+    from app.gateway_cache import CachingStreamer
+
+    class _Iter:
+        def __init__(self, outer, offset):
+            self.outer, self.offset = outer, offset
+
+        def __aiter__(self):
+            return self
+
+        async def __anext__(self):
+            self.outer.calls += 1
+            if self.outer.flood:
+                self.outer.flood -= 1
+                raise errors.FloodWaitError(request=None, capture=0)
+            return DATA[self.offset:self.offset + 512 * 1024]
+
+        async def close(self):
+            pass
+
+    class _TgClient:
+        calls, flood = 0, 2
+
+        def iter_download(self, doc, offset, **kw):
+            return _Iter(self, offset)
+
+    class _GwLike:
+        client = _TgClient()
+
+    streamer = CachingStreamer(settings, Catalog(epoch=0, generated_at=0, shows=[], episodes=[]), BlockCache(0))
+    data = await streamer._download_block(_GwLike(), type("M", (), {"document": object()})(), EP(), 1)
+    assert data == DATA[512 * 1024:1024 * 1024] and streamer.flood_waits == 2 and _GwLike.client.calls == 3
+
+    _GwLike.client.flood = 99  # Telegram keeps saying wait: give up with a clear error
+    with pytest.raises(ProviderError, match="rate limit"):
+        await streamer._download_block(_GwLike(), type("M", (), {"document": object()})(), EP(), 2)
