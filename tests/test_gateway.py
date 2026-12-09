@@ -332,6 +332,7 @@ def test_site_sends_browsers_to_the_gateway(gw_settings, gateway):
     live = site.get("/api/channel/live").json()
     url = live["now"]["media"]["url"]
     assert url.startswith("https://gw.example/m/") and TOKEN not in url
+    assert live["now"]["media"]["fallback_url"] == f"/api/media/{ep.media_id}"  # for browsers that refuse the gateway
     assert verify(media_key(TOKEN), url.rsplit("/", 1)[1], 0).doc_id == 7
     csp = site.get("/").headers["content-security-policy"]
     assert "media-src 'self' https://gw.example;" in csp and "connect-src 'self';" in csp

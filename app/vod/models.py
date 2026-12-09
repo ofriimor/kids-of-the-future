@@ -164,6 +164,7 @@ class PreparingView(BaseModel):
 class PlayResponse(BaseModel):
     status: Literal["ok", "access_required", "preparing"]
     url: str | None = None
+    fallback_url: str | None = None  # the same video through the site
     expires_at: float | None = None
     episode: EpisodeView
     show_id: str

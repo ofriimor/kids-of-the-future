@@ -224,7 +224,7 @@
     if (!firstLoad) playStatic(650);
     showBumper(slot.show_title);
     try {
-      video.src = slot.media.url;
+      video.src = window.rktvMedia.pick(slot.media);
       video.load();
       await waitForMetadata();
       seekToLive();
@@ -318,7 +318,13 @@
     schedulePoll(800);
   });
   video.addEventListener("error", () => {
-    if (isVod() || !state.mediaId || state.switching) return;
+    if (isVod() || !state.mediaId) return;
+    const now = state.live && state.live.now;
+    if (now && now.media && now.media.media_id === state.mediaId && window.rktvMedia.fallback(video, now.media)) {
+      waitForMetadata().then(() => { seekToLive(); return attemptPlay(); }).catch(() => {});
+      return;
+    }
+    if (state.switching) return;
     state.mediaErrors += 1;
     if (state.mediaErrors > MAX_MEDIA_RETRIES) {
       // Give up on this file; the next poll decides what is on air now.
@@ -333,7 +339,7 @@
       if (state.live.now.media.media_id !== mediaId || state.mediaId !== mediaId) return;
       try {
         // The newest link: video links are signed and expire, each poll brings a fresh one.
-        const fresh = new URL(state.live.now.media.url, location.href).href;
+        const fresh = new URL(window.rktvMedia.pick(state.live.now.media), location.href).href;
         if (video.src !== fresh) video.src = fresh;
         video.load();
         await waitForMetadata();

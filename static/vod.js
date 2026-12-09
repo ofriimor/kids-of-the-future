@@ -619,7 +619,7 @@
     hidePanels();
     show(ui.spinner, true);
     video.muted = false;
-    video.src = res.url;
+    video.src = window.rktvMedia.pick(res);
     video.load();
     const saved = progress[res.episode.id];
     video.addEventListener("loadedmetadata", function seekOnce() {
@@ -713,6 +713,12 @@
   video.addEventListener("error", () => {
     if (!isVod() || !state.playing || !video.getAttribute("src")) return;
     const p = state.playing;
+    const resumeAt = video.currentTime;
+    if (window.rktvMedia.fallback(video, p)) {
+      if (resumeAt > 0) video.addEventListener("loadedmetadata", () => { video.currentTime = resumeAt; }, { once: true });
+      video.play().catch(() => {});
+      return;
+    }
     if (!state.retried) {
       // Most often an expired or revoked link: ask for a fresh one and continue where we were.
       state.retried = true;
@@ -720,7 +726,7 @@
       api(`/api/vod/episodes/${encodeURIComponent(p.episode.id)}/play`, { method: "POST" }).then((res) => {
         if (res.status !== "ok") return route(res);
         state.playing = res;
-        video.src = res.url;
+        video.src = window.rktvMedia.pick(res);
         video.addEventListener("loadedmetadata", () => { video.currentTime = at; }, { once: true });
         video.play().catch(() => {});
       }).catch(() => showError("הפרק לא זמין", "ייתכן שהוא הוסר או שתוקפו פג."));

@@ -228,10 +228,9 @@ class VodService:
         expires = self.clock() + self.settings.vod_link_ttl_minutes * 60
         if ep.expires_at:
             expires = min(expires, ep.expires_at)
-        url = self.providers[ep.provider_id].direct_url(ep, expires)
-        if url is None:
-            url = f"/api/vod/media/{self.signer.sign(ep.id, expires, self.epoch)}"
-        return PlayResponse(status="ok", url=url, expires_at=expires,
+        local = f"/api/vod/media/{self.signer.sign(ep.id, expires, self.epoch)}"
+        direct = self.providers[ep.provider_id].direct_url(ep, expires)
+        return PlayResponse(status="ok", url=direct or local, fallback_url=local if direct else None, expires_at=expires,
                             episode=self._episode_view(ep), show_id=show.id, show_title=show.title,
                             next_episode_id=self._next_episode(ep, show))
 
