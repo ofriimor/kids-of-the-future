@@ -73,6 +73,9 @@ ChannelStatus = Literal["on_air", "standby", "off_air"]
 class MediaInfo(BaseModel):
     media_id: str
     url: str
+    # Same video through the site, for browsers that refuse the gateway address
+    # (e.g. a device on the gateway's own Tailscale network gets a private IP for it).
+    fallback_url: str | None = None
 
 
 class SlotView(BaseModel):

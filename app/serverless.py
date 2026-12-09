@@ -94,6 +94,11 @@ def create_serverless_app(
             return "off_air", MSG_NOT_CONFIGURED
         return "on_air", None
 
+    def _media_info(ep, now: float) -> MediaInfo:
+        local = f"/api/media/{ep.media_id}"
+        direct = direct_url(settings, ep, now + LIVE_LINK_SECONDS)
+        return MediaInfo(media_id=ep.media_id, url=direct or local, fallback_url=local if direct else None)
+
     def views(now: float, count: int) -> list[SlotView]:
         out = []
         for ep, start in timetable.slots(now, count):
@@ -114,8 +119,7 @@ def create_serverless_app(
                     offset_seconds=round(offset, 2),
                     progress=round(offset / dur, 4),
                     media_state=MediaState.READY,
-                    media=MediaInfo(media_id=ep.media_id,
-                                    url=direct_url(settings, ep, now + LIVE_LINK_SECONDS) or f"/api/media/{ep.media_id}"),
+                    media=_media_info(ep, now),
                 )
             )
         return out
