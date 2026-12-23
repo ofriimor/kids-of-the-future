@@ -29,6 +29,15 @@ class Settings(BaseModel):
     authorized_sources: Path = PROJECT_ROOT / "config" / "authorized_sources.json"
     ffmpeg_path: str = ""  # empty = use the ffmpeg bundled with imageio-ffmpeg
 
+    # --- serverless (Vercel) mode ------------------------------------------------
+    # No background process: the timetable is computed from the clock and the
+    # catalog file, and video ranges are streamed straight from Telegram.
+    # Turned on automatically on Vercel (which sets VERCEL=1).
+    serverless: bool = False
+    catalog_file: Path = PROJECT_ROOT / "config" / "catalog.json"
+    # Largest byte range one video response streams (the browser asks for the rest).
+    serverless_range_mb: int = Field(8, ge=1, le=64)
+
     # --- temporary storage ---------------------------------------------------
     workspace_dir: Path = Path(tempfile.gettempdir()) / "retro-kids-tv"
     max_file_size_mb: int = Field(500, ge=1, le=20_000)
@@ -67,6 +76,25 @@ class Settings(BaseModel):
     # For cloud hosting: the same login as a secret string (python -m scripts.telegram_export_session).
     # When set, it is used instead of the session file.
     telegram_session_string: SecretStr = SecretStr("")
+    # Telegram gateway (see app/gateway.py). Telegram ends a login that is used
+    # from two network addresses at once (AuthKeyDuplicatedError), and every
+    # Vercel instance has its own address. So on Vercel, Telegram is reached
+    # only through one gateway process that owns the login.
+    telegram_gateway_url: str = Field("", pattern=r"^(|https?://[^\s]+)$")
+    telegram_gateway_token: SecretStr = SecretStr("")  # shared secret, at least 32 characters
+    # Let serverless instances use a Telegram login directly. Unsafe with more
+    # than one instance; for single-instance hosts and tests only.
+    telegram_direct_on_serverless: bool = False
+    gateway_port: int = Field(8787, ge=1, le=65535)
+    # Downloads from Telegram at once; more requests wait up to gateway_queue_seconds.
+    gateway_max_concurrent: int = Field(24, ge=1, le=128)
+    gateway_queue_seconds: float = Field(15.0, gt=0, le=120)
+    gateway_cache_mb: int = Field(256, ge=0, le=4096)  # recently read video blocks kept in memory
+    gateway_telegram_parallel: int = Field(6, ge=1, le=32)  # block downloads from Telegram at once
+    gateway_response_mb: int = Field(16, ge=1, le=64)  # largest piece per browser request
+    # Browsers fetch the video straight from the gateway (signed links), not through Vercel.
+    gateway_direct_media: bool = True
+    site_origin: str = Field("https://kids-of-the-future-gold.vercel.app", pattern=r"^https?://[^/\s]+$")
     telegram_bot: str = Field("", pattern=r"^(|@?[A-Za-z][A-Za-z0-9_]{2,63}|-?\d{1,20})$")
     telegram_catalog_command: str = Field("/normal", pattern=r"^/[A-Za-z0-9_]{1,64}$")
     telegram_command_interval_seconds: float = Field(3.0, ge=0)  # pacing between bot commands
@@ -82,6 +110,22 @@ class Settings(BaseModel):
     telegram_remux: bool = True  # make files browser-ready (faststart / transcode when needed)
     telegram_transcode: bool = True  # allow re-encoding to H.264/AAC if the codec isn't browser-safe
     discovery_timeout_seconds: float = Field(300.0, gt=0)
+
+    # --- video on demand (see config/vod.json) -----------------------------------------
+    vod_enabled: bool = True
+    vod_config: Path = PROJECT_ROOT / "config" / "vod.json"
+    # Browser-ready MP4 copies of episodes whose original isn't MP4 (scripts.convert_media)
+    converted_dir: Path = PROJECT_ROOT / "data" / "converted"  # git-ignored
+    convert_threads: int = Field(2, ge=1, le=32)  # CPU threads for one ffmpeg job
+    # x264 speed/size trade-off; quality is set by CRF 18 either way (faster = bigger files, same look)
+    convert_preset: str = Field("medium", pattern=r"^(ultrafast|superfast|veryfast|faster|fast|medium|slow|slower)$")
+    convert_max_gb: float = Field(80, gt=0)  # stop converting when the copies take this much disk
+    convert_min_free_gb: float = Field(30, ge=0)  # ... or when the disk has less than this free
+    vod_classification: Path = PROJECT_ROOT / "config" / "classification.json"  # VOD vs VOD Young
+    vod_db: Path = PROJECT_ROOT / "data" / "vod.sqlite3"  # git-ignored
+    # Signs playback links. Empty = a random secret kept in the VOD database.
+    vod_secret: SecretStr = SecretStr("")
+    vod_link_ttl_minutes: float = Field(360, gt=0, le=7 * 24 * 60)
 
     # --- admin ---------------------------------------------------------------------
     # Empty token = POST /api/channel/restart is disabled.
@@ -113,5 +157,10 @@ def load_settings(**overrides) -> Settings:
         raw = os.environ.get(ENV_PREFIX + name.upper())
         if raw is not None and raw != "":
             values[name] = raw
+    if "serverless" not in values and os.environ.get("VERCEL"):
+        values["serverless"] = True
     values.update(overrides)
+    if values.get("serverless") in (True, "1", "true", "True") and "vod_db" not in values:
+        # Vercel: only the temp folder is writable, and it lasts as long as one instance.
+        values["vod_db"] = Path(tempfile.gettempdir()) / "rktv-vod.sqlite3"
     return Settings(**values)
