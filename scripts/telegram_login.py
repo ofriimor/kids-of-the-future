@@ -1,4 +1,4 @@
-"""One-time Telegram login for Retro Kids TV.
+"""One-time Telegram login for Kids of the Future.
 
     python -m scripts.telegram_login
 

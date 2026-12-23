@@ -1,8 +1,8 @@
-# Retro Kids TV - Telegram gateway on a Linux VM (systemd).
+# Kids of the Future - Telegram gateway on a Linux VM (systemd).
 # Installed by deploy/cloud-gateway/setup.sh. Restarts after a crash, but at most
 # 6 times in 15 minutes: no endless restart loop (then: journalctl -u rktv-gateway).
 [Unit]
-Description=Retro Kids TV Telegram gateway
+Description=Kids of the Future Telegram gateway
 After=network-online.target
 Wants=network-online.target
 StartLimitIntervalSec=900

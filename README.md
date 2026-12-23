@@ -124,7 +124,7 @@ pytest                               # ~10-15 seconds
 python -m uvicorn app.main:app --reload
 ```
 
-In VS Code you can also press **F5** and pick *"Retro Kids TV (uvicorn --reload)"*. The test explorer is preconfigured for pytest.
+In VS Code you can also press **F5** and pick *"Kids of the Future (uvicorn --reload)"*. The test explorer is preconfigured for pytest.
 
 </details>
 
@@ -144,8 +144,8 @@ python -m uvicorn app.main:app --reload
 <summary><b>Docker</b></summary>
 
 ```bash
-docker build -t retro-kids-tv .
-docker run --rm -p 8000:8000 retro-kids-tv
+docker build -t kids-of-the-future .
+docker run --rm -p 8000:8000 kids-of-the-future
 ```
 
 </details>

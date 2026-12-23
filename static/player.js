@@ -1,4 +1,4 @@
-/* Retro Kids TV player.
+/* Kids of the Future player.
  *
  * The server owns the clock. The page polls /api/channel/live, estimates the
  * offset between the server clock and this browser's clock, and keeps the

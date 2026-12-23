@@ -30,7 +30,7 @@ async def new_login(s) -> int:
     from telethon.sessions import StringSession
 
     client = TelegramClient(StringSession(), s.telegram_api_id, s.telegram_api_hash.get_secret_value(),
-                            device_model="Retro Kids TV (Vercel)")
+                            device_model="Kids of the Future (Vercel)")
     await client.start()  # interactive: phone, code, 2FA password
     try:
         value = client.session.save()

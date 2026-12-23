@@ -186,7 +186,7 @@ def create_gateway_app(settings: Settings, *, streamer=None, catalog: Catalog | 
             with contextlib.suppress(Exception):
                 await gw.close()
 
-    app = FastAPI(title="Retro Kids TV - Telegram gateway", docs_url=None, redoc_url=None, openapi_url=None,
+    app = FastAPI(title="Kids of the Future - Telegram gateway", docs_url=None, redoc_url=None, openapi_url=None,
                   lifespan=lifespan)
 
     failures: list[float] = []  # times of recent rejected requests (all clients: behind a tunnel they share one address)

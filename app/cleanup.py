@@ -32,10 +32,10 @@ def prepare_workspace(root: Path) -> Path:
         if not marker.exists() and any(root.iterdir()):
             raise WorkspaceError(
                 f"Refusing to use non-empty directory {root} as workspace: it was not created "
-                "by Retro Kids TV. Point RKTV_WORKSPACE_DIR to a new or empty folder."
+                "by Kids of the Future. Point RKTV_WORKSPACE_DIR to a new or empty folder."
             )
     root.mkdir(parents=True, exist_ok=True)
-    marker.write_text("Temporary files for Retro Kids TV. Safe to delete when the app is stopped.\n", encoding="utf-8")
+    marker.write_text("Temporary files for Kids of the Future. Safe to delete when the app is stopped.\n", encoding="utf-8")
     media = root / "media"
     media.mkdir(exist_ok=True)
     return media

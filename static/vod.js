@@ -1,4 +1,4 @@
-/* Retro Kids TV: "סדרות לפי בחירה" (video on demand).
+/* Kids of the Future: "סדרות לפי בחירה" (video on demand).
  *
  * Live TV stays the default. The mode switch in the header turns the TV into
  * an on-demand player and replaces the TV guide with the series library.

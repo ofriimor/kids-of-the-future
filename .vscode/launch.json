@@ -2,7 +2,7 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Retro Kids TV (uvicorn --reload)",
+      "name": "Kids of the Future (uvicorn --reload)",
       "type": "debugpy",
       "request": "launch",
       "module": "uvicorn",

@@ -177,7 +177,7 @@ def create_app(
         if app.state.vod is not None:
             await app.state.vod.start(run_sync=run_loop)
             log.info("VOD library on (%d provider(s))", len(app.state.vod.providers))
-        log.info("Retro Kids TV is on air (provider=%s, workspace=%s)", prov.name, settings.workspace_dir)
+        log.info("Kids of the Future is on air (provider=%s, workspace=%s)", prov.name, settings.workspace_dir)
         font = find_bn_oria("regular")
         if font:
             log.info("BN Oria font found: %s", font.name)
@@ -191,7 +191,7 @@ def create_app(
             await channel.stop()
             log.info("Channel stopped; temporary files cleaned up")
 
-    app = FastAPI(title="Retro Kids TV", version="1.0.0", lifespan=lifespan)
+    app = FastAPI(title="Kids of the Future", version="1.0.0", lifespan=lifespan)
     install_common(app)
 
     def channel_of(request: Request) -> ChannelService:
