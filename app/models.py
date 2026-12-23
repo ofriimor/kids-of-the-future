@@ -39,7 +39,7 @@ class Episode(BaseModel):
     show_id: str = Field(pattern=ID_PATTERN)
     show_title: str
     season: int = Field(ge=1, le=999)
-    episode: int = Field(ge=1, le=9999)
+    episode: int = Field(ge=0, le=9999)
     title: str = ""
     duration_seconds: float = Field(gt=0, le=6 * 3600)
     # True when the source gave no duration: the value is a planning estimate,
@@ -73,6 +73,9 @@ ChannelStatus = Literal["on_air", "standby", "off_air"]
 class MediaInfo(BaseModel):
     media_id: str
     url: str
+    # Same video through the site, for browsers that refuse the gateway address
+    # (e.g. a device on the gateway's own Tailscale network gets a private IP for it).
+    fallback_url: str | None = None
 
 
 class SlotView(BaseModel):
@@ -127,6 +130,8 @@ class HealthResponse(BaseModel):
     media: dict[str, int]
     workspace_bytes: int
     font_installed: bool = False
+    telegram: str | None = None  # /health?telegram=1: "ok" or why the login fails
+    session_fingerprint: str | None = None  # short hash of the login, to tell two logins apart
 
 
 class ErrorResponse(BaseModel):

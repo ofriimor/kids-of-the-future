@@ -80,6 +80,15 @@ class DemoProvider(ContentProvider):
         self._episodes: dict[str, Episode] = {}
         self._loaded = False
 
+    @classmethod
+    def from_shows(cls, shows: list[DemoShowConfig], episodes: list[Episode], ffmpeg_path: str = "") -> "DemoProvider":
+        """A renderer for episodes defined in code instead of a config file."""
+        prov = cls(Path("<memory>"), ffmpeg_path)
+        prov._shows = {s.id: s for s in shows}
+        prov._episodes = {e.id: e for e in episodes}
+        prov._loaded = True
+        return prov
+
     # -- catalog -------------------------------------------------------------
     def _load(self) -> None:
         if self._loaded:

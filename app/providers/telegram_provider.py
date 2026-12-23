@@ -26,6 +26,7 @@ import asyncio
 import contextlib
 import logging
 import os
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
@@ -75,10 +76,11 @@ class TelethonGateway:
         if self.client is not None and self.client.is_connected():
             return
         s = self.settings
+        if s.serverless and not s.telegram_direct_on_serverless:
+            # Serverless instances each have their own address: a shared login gets revoked.
+            raise ProviderError("No direct Telegram connections on a serverless host: use the gateway")
         if not s.telegram_api_id or not s.telegram_api_hash.get_secret_value():
             raise ProviderError("Set RKTV_TELEGRAM_API_ID and RKTV_TELEGRAM_API_HASH in .env")
-        if not s.telegram_bot:
-            raise ProviderError("Set RKTV_TELEGRAM_BOT in .env (bot username or numeric id)")
         from telethon import TelegramClient
 
         session_string = s.telegram_session_string.get_secret_value().strip()
@@ -104,8 +106,13 @@ class TelethonGateway:
             await self.close()
             raise ProviderError(f"Telegram session is not authorized or has expired. {LOGIN_HINT}")
         target = s.telegram_bot
-        entity = int(target) if target.lstrip("-").isdigit() else target.lstrip("@")
-        self.bot = await self._guard(self.client.get_entity(entity))
+        if target:  # optional: channel-only users don't need a bot
+            entity = int(target) if target.lstrip("-").isdigit() else target.lstrip("@")
+            self.bot = await self._guard(self.client.get_entity(entity))
+
+    def _need_bot(self) -> None:
+        if self.bot is None:
+            raise ProviderError("Set RKTV_TELEGRAM_BOT in .env (bot username or numeric id)")
 
     async def _guard(self, awaitable):
         from telethon import errors
@@ -124,16 +131,19 @@ class TelethonGateway:
 
     async def send(self, text: str) -> int:
         await self.start()
+        self._need_bot()
         msg = await self._guard(self.client.send_message(self.bot, text))
         return msg.id
 
     async def fetch_since(self, min_id: int) -> list[BotMessage]:
         await self.start()
+        self._need_bot()
         msgs = await self._guard(self.client.get_messages(self.bot, min_id=min_id, limit=200))
         return [to_bot_message(m) for m in msgs if not m.out]
 
     async def download(self, message_id: int, dest: Path, max_bytes: int) -> None:
         await self.start()
+        self._need_bot()
         msg = await self._guard(self.client.get_messages(self.bot, ids=message_id))
         if msg is None or msg.document is None:
             raise EpisodeUnavailable("Episode message is no longer available")
@@ -146,6 +156,15 @@ class TelethonGateway:
                 raise EpisodeUnavailable("Episode exceeds the maximum file size")
 
         await self._guard(self.client.download_media(msg, file=str(dest), progress_callback=progress))
+
+    async def menu_commands(self) -> list[tuple[str, str]]:
+        """The bot's command menu as (command, description), read without messaging the bot."""
+        from telethon.tl.functions.users import GetFullUserRequest
+
+        self._need_bot()
+        full = await self._guard(self.client(GetFullUserRequest(self.bot)))
+        info = full.full_user.bot_info
+        return [(c.command, c.description) for c in (info.commands if info else [])]
 
     async def close(self) -> None:
         if self.client is not None:
@@ -178,6 +197,19 @@ def to_bot_message(m) -> BotMessage:
     return BotMessage(id=m.id, text=m.message or "", buttons=buttons, video=video)
 
 
+SEASON_BUTTON_RE = re.compile(r"^\s*עונה\s*(\d{1,3})\s*$")
+
+
+def season_buttons(messages: list[BotMessage]) -> list[tuple[str, int]]:
+    """Keyboard buttons such as "עונה 2" (the bot's season picker), in season order."""
+    found: dict[int, str] = {}
+    for m in messages:
+        for b in m.buttons:
+            if mt := SEASON_BUTTON_RE.match(b):
+                found.setdefault(int(mt.group(1)), b)
+    return [(label, n) for n, label in sorted(found.items())]
+
+
 # ---------------------------------------------------------------- provider
 @dataclass
 class DiscoveryReport:
@@ -201,6 +233,7 @@ class TelegramProvider(ContentProvider):
         self._last_command_at = 0.0
         self._shows: dict[str, Show] = {}
         self._refs: dict[str, int] = {}  # episode id -> message id to download from
+        self._videos: dict[str, VideoInfo] = {}  # episode id -> file metadata (for the Vercel catalog)
         self.last_report: DiscoveryReport | None = None
 
     # ----------------------------------------------------------- bot dialogue
@@ -240,8 +273,11 @@ class TelegramProvider(ContentProvider):
                 raise ProviderError(f"The bot did not answer {text} within {s.telegram_response_timeout_seconds:.0f}s")
             return [collected[k] for k in sorted(collected)]
 
-    async def _command_with_pages(self, command: str) -> tuple[list[BotMessage], DiscoveryReport]:
-        base = command.lstrip("/")
+    async def _command_with_pages(
+        self, command: str, base: str | None = None
+    ) -> tuple[list[BotMessage], DiscoveryReport]:
+        """``base``: the name page links use (``/<base>__page2``); default: the command itself."""
+        base = base or command.lstrip("/")
         report = DiscoveryReport(command=command)
         messages = await self._command(command)
         report.pages.append(command)
@@ -267,9 +303,13 @@ class TelegramProvider(ContentProvider):
 
     # ----------------------------------------------------------- provider API
     async def list_shows(self) -> list[Show]:
-        messages, report = await self._command_with_pages(self.settings.telegram_catalog_command)
-        self.last_report = report
-        catalog = parse_catalog([m.all_text for m in messages])
+        # The bot's command menu ("/17 או בוי", ...) lists the series without
+        # sending it anything. Older bots answered a catalog command instead.
+        catalog = await self._menu_catalog()
+        if not catalog:
+            messages, report = await self._command_with_pages(self.settings.telegram_catalog_command)
+            self.last_report = report
+            catalog = parse_catalog([m.all_text for m in messages])
         if not catalog:
             raise ProviderError("Could not find any series in the catalog reply (run the probe script)")
         self._shows = {
@@ -278,11 +318,34 @@ class TelegramProvider(ContentProvider):
         }
         return list(self._shows.values())
 
+    async def _menu_catalog(self) -> list[tuple[int, str]]:
+        menu = getattr(self.gateway, "menu_commands", None)
+        if menu is None:
+            return []
+        try:
+            await self.gateway.start()
+            commands = await menu()
+        except Exception as exc:  # the menu is a shortcut; the catalog command still works
+            log.info("Could not read the bot's command menu: %s", exc)
+            return []
+        return [(int(c), d.strip()) for c, d in commands if c.isdigit() and d.strip()]
+
     async def list_episodes(self, show_id: str) -> list[Episode]:
         show = self._shows.get(show_id)
         if show is None or show.number is None:
             raise EpisodeUnavailable(f"Unknown series {show_id}")
         messages, report = await self._command_with_pages(f"/{show.number}")
+        seasons = [] if any(m.video for m in messages) else season_buttons(messages)
+        season_of: dict[int, int] = {}  # message id -> season picked from the keyboard
+        for label, season_no in seasons:
+            # The bot asked "choose a season": press each season button in turn.
+            more, more_report = await self._command_with_pages(label, base=str(show.number))
+            report.pages += more_report.pages
+            known = {m.id for m in messages}
+            for m in more:
+                if m.id not in known:
+                    messages.append(m)
+                    season_of[m.id] = season_no
         episodes: list[Episode] = []
         seen_docs: set[int] = set()
         known = sorted(m.video.duration for m in messages if m.video and m.video.duration)
@@ -301,6 +364,7 @@ class TelegramProvider(ContentProvider):
             if not has_duration:
                 report.estimated_duration += 1  # real value is read from the file after download
             season, number = parse_season_episode(m.text)
+            season = season or season_of.get(m.id)
             ep_id = f"{show_id}:d{v.doc_id}"
             episodes.append(
                 Episode(
@@ -315,10 +379,16 @@ class TelegramProvider(ContentProvider):
                 )
             )
             self._refs[ep_id] = m.id
+            self._videos[ep_id] = v
         self.last_report = report
         log.info("Series %s (%s): %d episode(s) on %d page(s); %d with estimated duration",
                  show.number, show.title, len(episodes), len(report.pages), report.estimated_duration)
         return episodes
+
+    def episode_ref(self, episode_id: str) -> tuple[int, VideoInfo] | None:
+        """(message id, file metadata) of a discovered episode, or None."""
+        msg_id, video = self._refs.get(episode_id), self._videos.get(episode_id)
+        return (msg_id, video) if msg_id is not None and video is not None else None
 
     async def fetch_episode(self, episode_id: str, destination: Path, *, max_bytes: int) -> None:
         show_id = episode_id.split(":", 1)[0]

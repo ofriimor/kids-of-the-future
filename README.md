@@ -2,7 +2,7 @@
 
 <img src="static/logo.png" alt="הילדים של העתיד" width="190" />
 
-# Retro Kids TV 📺
+# Kids of the Future
 
 ### A private, always-on, 24/7 kids TV channel that runs on your own machine.
 
@@ -16,7 +16,7 @@
   <img alt="Docker" src="https://img.shields.io/badge/Docker-ready-2496ED?style=for-the-badge&logo=docker&logoColor=white" />
 </p>
 <p>
-  <img alt="Tests" src="https://img.shields.io/badge/tests-95%20passing-7ED321?style=flat-square" />
+  <img alt="Tests" src="https://img.shields.io/badge/tests-194%20passing-7ED321?style=flat-square" />
   <img alt="UI" src="https://img.shields.io/badge/UI-Hebrew%20RTL-6B2FD6?style=flat-square" />
   <img alt="Frontend" src="https://img.shields.io/badge/frontend-vanilla%20JS-F7DF1E?style=flat-square&logo=javascript&logoColor=black" />
   <img alt="Platform" src="https://img.shields.io/badge/runs%20on-Windows%20%7C%20macOS%20%7C%20Linux-555?style=flat-square" />
@@ -30,7 +30,7 @@
 
 <br /><br />
 
-<img src="docs/images/screenshot-desktop.png" alt="Retro Kids TV, live on desktop" width="100%" />
+<img src="docs/images/screenshot-desktop.png" alt="Kids of the Future, live on desktop" width="100%" />
 
 <sub><i>Live in the browser: the retro TV set, a live progress bar, "up next" and a real schedule built from the server clock.</i></sub>
 
@@ -100,7 +100,7 @@ The guide on the left updates live: one show finishes, the bumper plays, and the
 
 ### 📱 Made for phones too
 
-<img src="docs/images/screenshot-mobile.png" alt="Retro Kids TV on a phone" width="260" />
+<img src="docs/images/screenshot-mobile.png" alt="Kids of the Future on a phone" width="260" />
 
 </td>
 </tr>
@@ -120,8 +120,8 @@ py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1        # if blocked: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 python -m pip install --upgrade pip
 pip install -r requirements.txt
-pytest                               # 95 tests, ~10-15 seconds
-uvicorn app.main:app --reload
+pytest                               # ~10-15 seconds
+python -m uvicorn app.main:app --reload
 ```
 
 In VS Code you can also press **F5** and pick *"Retro Kids TV (uvicorn --reload)"*. The test explorer is preconfigured for pytest.
@@ -135,7 +135,7 @@ In VS Code you can also press **F5** and pick *"Retro Kids TV (uvicorn --reload)
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 pytest
-uvicorn app.main:app --reload
+python -m uvicorn app.main:app --reload
 ```
 
 </details>
@@ -153,7 +153,7 @@ docker run --rm -p 8000:8000 retro-kids-tv
 Then open **http://localhost:8000**. The first episode renders in a few seconds (*"מיד מתחילים…"*) and the broadcast begins. Demo episodes are 40 to 90 seconds long so you can see transitions quickly.
 
 > [!TIP]
-> `uvicorn app.main:app --reload --timeout-graceful-shutdown 5` makes Ctrl+C and reloads finish quickly even while a browser is connected.
+> `python -m uvicorn app.main:app --reload --timeout-graceful-shutdown 5` makes Ctrl+C and reloads finish quickly even while a browser is connected.
 
 **Try the "live" part:** wait 20 seconds, then open the same address in a second window. It joins at the same moment instead of restarting the episode.
 
@@ -197,17 +197,18 @@ stateDiagram-v2
 
 | Path | Role |
 |---|---|
-| `app/main.py` | FastAPI app, routes, security headers, startup/shutdown |
+| `app/main.py` | FastAPI app, routes, security headers, lifespan (startup/shutdown); picks serverless mode on Vercel |
+| `app/serverless.py`, `app/timetable.py`, `app/telegram_stream.py`, `app/catalog.py` | Vercel mode: clock-based timetable, Telegram range streaming, the catalog file |
 | `app/channel.py` | The broadcast loop: advances the timeline, starts downloads and prefetches, skips failures, persists state |
 | `app/scheduler.py` | Pure scheduling logic: picks episodes, keeps a contiguous timeline, cooldowns for failed episodes |
 | `app/video_manager.py` | Temporary-file lifecycle and reader tracking |
 | `app/media_response.py` | Range-aware streaming response that knows when the client is really done |
 | `app/cleanup.py` | Workspace safety marker, Windows-tolerant deletion, stale-file cleanup |
 | `app/providers/` | `base.py` interface, `demo_provider.py`, `http_provider.py`, `telegram_provider.py` + `telegram_parsing.py`, `ffmpeg_util.py` |
-| `scripts/` | `telegram_login.py`, `telegram_probe.py`, `telegram_export_session.py` |
+| `scripts/` | `telegram_login.py` (one-time login), `telegram_probe.py` (test the bot connection), `build_catalog.py` (catalog for Vercel), `telegram_export_session.py` (login string for Vercel) |
 | `static/` | Hebrew RTL frontend (HTML, CSS, vanilla JS) |
 | `config/shows.json` | Demo catalog (show names, numbers, durations) |
-| `tests/` | 95 pytest tests, including a fake Telegram bot |
+| `tests/` | 194 pytest tests, including a fake Telegram bot |
 
 <details>
 <summary><b>📡 The live clock in detail (restarts, standby, --reload)</b></summary>
@@ -386,7 +387,7 @@ python -m scripts.telegram_login          # once: phone + code
 python -m scripts.telegram_probe 33       # check catalog, episodes, pagination
 python -m scripts.telegram_probe 33 --download   # check one real download
 # 2. set RKTV_PROVIDER=telegram in .env, then:
-uvicorn app.main:app --reload
+python -m uvicorn app.main:app --reload
 ```
 
 </details>
@@ -395,31 +396,152 @@ uvicorn app.main:app --reload
 
 ## ☁️ Cloud hosting
 
-Serverless platforms (Vercel, Netlify, Firebase Functions) can't run this
-app: the channel is a long-running process that downloads and streams long
-videos. Use a host that runs an always-on container. The repository includes a
-`Dockerfile` (works on any container host) and `railway.json`.
+Vercel runs short functions, not an always-on server, so on Vercel the app
+switches to **serverless mode** by itself (Vercel sets `VERCEL=1`):
 
-1. Export your Telegram login as a secret string (on your PC, once):
-   `python -m scripts.telegram_export_session`
-2. Push the code to your private GitHub repository.
-3. Create a project from the repository on the host, with **one** instance.
-4. Set these as secret environment variables on the host (never in the repo):
-   `RKTV_PROVIDER=telegram`, `RKTV_TELEGRAM_API_ID`, `RKTV_TELEGRAM_API_HASH`,
-   `RKTV_TELEGRAM_BOT`, `RKTV_TELEGRAM_SESSION_STRING`, plus
-   `RKTV_PREFETCH_LEAD_SECONDS=3600`, `RKTV_DOWNLOAD_TIMEOUT_SECONDS=7200`,
-   `RKTV_MAX_FILE_SIZE_MB=1500` and a `RKTV_MAX_WORKSPACE_MB` that fits the
-   host's disk.
-5. Give the service a public domain. The app listens on `$PORT`.
+* **Timetable from the clock.** The episode list is saved once in
+  `config/catalog.json`. Every request works out "what is on now" from that
+  file and the current time, so every viewer on every server instance sees
+  the same episode at the same moment, with nothing running in between.
+* **Video straight from Telegram.** `/api/media/<id>` fetches only the
+  requested part of the file (up to 8 MB per request, in 512 KB blocks) and
+  streams it to the browser. Nothing is stored on the server.
+* Same programming as locally: series in catalog-number order, one episode of
+  each, every episode of a series before any repeats.
 
-Important:
-* Don't run the same Telegram login in two places at once (e.g. your PC and
-  the cloud). Telegram can revoke a session used from two locations
-  simultaneously. Stop the local server first.
-* Each deploy restarts the server, which re-reads the full catalog from the
-  bot. Avoid deploying many times a day.
-* Viewers stream from the host, so outgoing bandwidth is the main cost
-  (roughly 1 GB per viewer per hour).
+### 1. Build the catalog (on your PC, whenever the bot adds episodes)
+
+Stop the local server first (Ctrl+C): two programs talking to the bot at once
+mix up its replies.
+
+```powershell
+python -m scripts.build_catalog          # all series (takes a while)
+python -m scripts.build_catalog 33 41    # or: only update these series
+git add config/catalog.json
+git commit -m "Update catalog"
+git push                                 # Vercel redeploys by itself
+```
+
+Only MP4 episodes are used on Vercel: it can't convert other formats.
+
+### 2. Run the Telegram gateway
+
+Vercel never logs in to Telegram itself. Telegram ends a login that is used
+from two network addresses at once (AuthKeyDuplicatedError), and every Vercel
+instance has its own address; old and new instances also overlap during a
+deploy. So one always-on machine runs the **Telegram gateway**, the only
+process that uses the login, and Vercel asks it for the video:
+
+```powershell
+python -m scripts.telegram_login       # once, on the gateway machine (phone + code)
+python -m app.gateway                  # listens on 127.0.0.1:8787; only one can run per login
+tailscale funnel --bg 8787             # a fixed public https address for it (free)
+```
+
+Set `RKTV_TELEGRAM_GATEWAY_TOKEN` (32+ random characters) in that machine's
+`.env`. `scripts/start-gateway.ps1` starts the gateway and keeps it running
+(see the comments inside to start it automatically at sign-in).
+
+### 3. Set the secrets on Vercel
+
+Vercel > your project > **Settings > Environment Variables** (Production):
+
+| Name | Value |
+|---|---|
+| `RKTV_TELEGRAM_API_ID` | from `.env` |
+| `RKTV_TELEGRAM_API_HASH` | from `.env` |
+| `RKTV_TELEGRAM_BOT` | from `.env` |
+| `RKTV_TELEGRAM_GATEWAY_URL` | the gateway's https address |
+| `RKTV_TELEGRAM_GATEWAY_TOKEN` | the same secret as in the gateway's `.env` |
+
+Don't set `RKTV_TELEGRAM_SESSION_STRING` on Vercel. It isn't used there
+anymore. Then **Deployments > ... > Redeploy** (environment variables apply to
+new deployments only). `/health?telegram=1` shows whether the site can reach
+Telegram through the gateway.
+
+### Limits to know
+
+* **The gateway machine must be on.** When it's off or offline, the site shows
+  "אין קליטה" until it's back; nothing else breaks.
+* **Bandwidth.** Every viewer's video passes through Vercel (roughly 0.5-1 GB
+  per viewer per hour). The free Hobby plan includes 100 GB a month.
+* **Seeking/buffering.** Each piece comes from Telegram on demand, so the
+  first seconds of an episode can take a moment to load.
+* **Durations.** The timetable uses the durations the bot reports. Episodes
+  without one get an estimate; the screen shows a short intermission if an
+  episode ends before its slot.
+* The bot sometimes deletes its old messages. The app then asks the bot for
+  that series again (slower start for that episode); rebuild the catalog now
+  and then to keep it fresh.
+
+## Video on demand ("סדרות לפי בחירה")
+
+Next to the live channel there is an on-demand library: the switch in the
+header toggles between **שידור חי** (the default) and **סדרות לפי בחירה**.
+Viewers browse series, pick a season and an episode, and watch with
+play/pause, ±10 s, a seek bar, resume where they stopped, and auto-next.
+
+The library is provider-agnostic. Sources are listed in `config/vod.json`;
+nothing about a particular service is hard-coded:
+
+| type | what it reads | options |
+| --- | --- | --- |
+| `channel_catalog` | the live channel's own series (`config/catalog.json`), streamed from Telegram like the live channel | `path` |
+| `mock` | generated sample series (FFmpeg), with a sample sponsor step and simulated preparation jobs | `interactive_every`, `sponsor_seconds`, `expiring_hours`, `retrieval_seconds`, `retrieval_fail_every`, `shows` |
+| `local_folder` | your own video files | `root` (default `media-library`) |
+| `telegram_channel` | posts in a Telegram channel **you own or administer** | `channel`, `show_from` (`hashtag`/`caption`), `show_titles`, `max_messages` |
+
+**Your own sponsor screen.** `sponsor` in `config/vod.json` (`enabled`,
+`title`, `text`, `image_url`, `link_url`, `min_seconds`) shows the site's own
+sponsor card on the TV while an episode is being prepared, then starts the
+player by itself. Sources that need time to prepare an episode report their
+progress through a job the page polls (`retrieval_timeout_seconds` caps it).
+To connect a new source, and for what a source has to support, see
+[docs/VOD-INTEGRATION.md](docs/VOD-INTEGRATION.md).
+
+Every provider also has `enabled`, `title`, `license` (who granted the rights;
+shown on the admin page), `allow` / `deny` (glob patterns on series ids or
+titles; an empty `allow` shows nothing), and sync limits
+(`min_sync_interval_seconds`, `retries`, `retry_backoff_seconds`,
+`discover_timeout_seconds`).
+
+**Local folder layout:**
+
+```
+media-library/
+  My Show/
+    show.json          {"title": "...", "description": "...", "color": "#ff7a1a"}   (optional)
+    poster.jpg         (optional)
+    episodes.json      {"Season 1/פרק 1.mp4": {"title": "..."}}                     (optional)
+    Season 1/פרק 1.mp4      also: S01E02.mp4, עונה 2/04 - name.mp4, Episode 3.mp4
+```
+
+**Telegram channel captions:** `#show_tag עונה 2 פרק 3` (or `S02E03`), with
+the episode title on the next line. Only MP4/WebM posts are listed. Uses your
+Telegram login from `.env`.
+
+**How access works.** Playback links are signed, expire
+(`RKTV_VOD_LINK_TTL_MINUTES`) and can all be revoked at once. If a provider
+needs an access step (for example a sponsor message), the viewer must open it
+themselves; the server enforces the wait and each step works once. Nothing
+skips ads, DRM or access controls.
+
+**Admin page:** set `RKTV_ADMIN_TOKEN` in `.env`, open
+`http://127.0.0.1:8001/admin` and enter it. There you can sync sources, hide,
+remove or restore series and episodes (removals survive syncs), switch the
+whole library off, revoke every playback link, and read the audit log.
+
+The library syncs on startup and every 30 minutes (`sync_interval_minutes`
+in `config/vod.json`).
+
+**On Vercel** the library runs *stateless*: each server instance builds its
+catalog on its first request (and again every sync interval) in its temp
+folder, access steps are signed values instead of database rows (the wait is
+still enforced; a completed step stays valid for up to an hour), and the admin
+page is read-only. To change what is shown, edit `config/vod.json` and push,
+or set `RKTV_VOD_ENABLED=false` to switch the library off. Links are signed
+with `RKTV_VOD_SECRET` if set, otherwise with a key derived from the Telegram
+session secret, so every instance accepts them.
 
 ---
 
@@ -481,7 +603,8 @@ BN Oria is a commercial font: make sure your license covers web use
 | "FFmpeg not found" in the log | `pip install imageio-ffmpeg`, or set `RKTV_FFMPEG_PATH` to an `ffmpeg.exe` |
 | Page stays on "מיד מתחילים…" | Check the terminal log; `GET /health` shows media states |
 | "Refusing to use non-empty directory" | `RKTV_WORKSPACE_DIR` points to a folder with other files; use a new folder |
-| Port 8000 busy | `uvicorn app.main:app --reload --port 8001` |
+| "An Application Control policy has blocked this file" | Windows Smart App Control blocks `uvicorn.exe`; start it with `python -m uvicorn ...` instead |
+| Port 8000 busy | `python -m uvicorn app.main:app --reload --port 8001` |
 | No sound | Browsers block autoplay with sound; press "התחילו לצפות" once |
 | Ctrl+C waits for connections | add `--timeout-graceful-shutdown 5` |
 
